@@ -1,0 +1,47 @@
+import crypto from 'node:crypto';
+import { env } from '../../config/env.js';
+import { badRequest, tooMany } from '../../core/errors.js';
+import { sms } from '../../integrations/sms.js';
+import { Otp } from './otp.model.js';
+
+const OTP_TTL_MS = 5 * 60_000;
+const RESEND_MS = 30_000;
+const MAX_ATTEMPTS = 5;
+
+const hash = (key, otp) => crypto.createHmac('sha256', env.jwtSecret).update(`${key}:${otp}`).digest('hex');
+
+/** One number can be an owner, an advertiser and staff, so each audience has its own OTP. */
+const keyFor = (mobile, audience) => `${audience}:${mobile}`;
+
+export async function requestOtp(mobile, audience) {
+  const key = keyFor(mobile, audience);
+  const now = Date.now();
+  const existing = await Otp.findOne({ key });
+  if (existing && now - existing.sentAt.getTime() < RESEND_MS) {
+    throw tooMany('OTP already sent. Please wait 30 seconds before asking again.');
+  }
+  const otp = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+  await Otp.findOneAndUpdate(
+    { key },
+    { otpHash: hash(key, otp), attempts: 0, sentAt: new Date(now), expiresAt: new Date(now + OTP_TTL_MS) },
+    { upsert: true },
+  );
+  await sms.sendOtp(mobile, otp);
+  return { resendInSeconds: RESEND_MS / 1000, ...(sms.exposesOtp && { devOtp: otp }) };
+}
+
+export async function checkOtp(mobile, otp, audience) {
+  const key = keyFor(mobile, audience);
+  // Count the attempt first, atomically, so parallel guesses cannot pass the limit.
+  const record = await Otp.findOneAndUpdate(
+    { key, expiresAt: { $gt: new Date() }, attempts: { $lt: MAX_ATTEMPTS } },
+    { $inc: { attempts: 1 } },
+  );
+  if (!record) throw badRequest('OTP has expired. Please request a new one.');
+  const matches = crypto.timingSafeEqual(Buffer.from(record.otpHash), Buffer.from(hash(key, otp)));
+  if (!matches) throw badRequest('Incorrect OTP', { otp: 'Incorrect OTP' });
+
+  // Deleting decides the winner if the same OTP is sent twice at once.
+  const { deletedCount } = await Otp.deleteOne({ _id: record._id, otpHash: record.otpHash });
+  if (!deletedCount) throw badRequest('OTP has expired. Please request a new one.');
+}

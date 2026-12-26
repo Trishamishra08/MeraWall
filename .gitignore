@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+
+# Build output and caches
+dist/
+.vite/
+.cache/
+coverage/
+*.tsbuildinfo
+
+# Settings and secrets. Only the examples and the shared mode file (no secrets) are kept.
+.env
+.env.*
+!.env.example
+!.env.api
+*.pem
+*.key
+
+# Uploaded photos and local databases
+uploads/
+.merawall/
+
+# Logs
+logs/
+*.log
+
+# Editors and operating systems
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.claude/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Loose copy of docs/requirements/mera-wall-requirements.md
+Pasted markdown*.md

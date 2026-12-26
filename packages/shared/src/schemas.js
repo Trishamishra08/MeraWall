@@ -1,0 +1,84 @@
+import { z } from 'zod';
+import { AD_MEDIUMS, FACINGS, OWNERSHIPS, RENT_PERIODS, WALL_TYPES } from './wall.js';
+
+export const text = (label, max) =>
+  z.string({ error: `${label} is required` }).trim().min(2, `${label} is required`).max(max, `${label} is too long`);
+const choice = (obj, message) => z.enum(Object.keys(obj), { error: message });
+const feet = (label) =>
+  z.coerce.number({ error: `Enter the ${label} in feet` }).min(1, `Enter the ${label} in feet`).max(1000, `${label} looks too large`);
+
+export const mobileSchema = z.string({ error: 'Mobile number is required' }).trim()
+  .regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit mobile number');
+
+export const otpSchema = z.string().regex(/^\d{6}$/, 'Enter the 6-digit OTP');
+
+export const requestOtpSchema = z.object({ mobile: mobileSchema });
+export const verifyOtpSchema = z.object({ mobile: mobileSchema, otp: otpSchema });
+
+export const ownerStepSchema = z.object({
+  ownerName: text('Owner name', 80),
+  whatsapp: mobileSchema,
+  address: text('Full address', 300),
+  city: text('City', 60),
+  district: text('District', 60),
+  state: text('State', 60),
+  pincode: z.string().trim().regex(/^[1-9]\d{5}$/, 'Enter a valid 6-digit PIN code'),
+});
+
+export const wallShape = z.object({
+  wallType: choice(WALL_TYPES, 'Choose the wall type'),
+  adMedium: choice(AD_MEDIUMS, 'Choose banner or painting'),
+  ownership: choice(OWNERSHIPS, 'Choose the ownership'),
+  facing: choice(FACINGS, 'Choose what the wall faces'),
+  lengthFt: feet('length'),
+  heightFt: feet('height'),
+  areaSqFt: z.coerce.number({ error: 'Enter the available area' }).min(1, 'Enter the available area'),
+  rentAmount: z.coerce.number({ error: 'Enter the expected rent' }).int('Enter a whole amount')
+    .min(100, 'Rent must be at least ₹100').max(10_000_000, 'Rent looks too large'),
+  rentPeriod: choice(RENT_PERIODS, 'Choose monthly or yearly'),
+});
+
+export const areaFits = (w) => w.areaSqFt <= w.lengthFt * w.heightFt;
+export const areaError = { path: ['areaSqFt'], message: 'Area cannot be more than length × height' };
+
+export const wallStepSchema = wallShape.refine(areaFits, areaError);
+
+export const locationSchema = z.object({
+  lat: z.coerce.number().min(-90, 'Latitude is not valid').max(90, 'Latitude is not valid'),
+  lng: z.coerce.number().min(-180, 'Longitude is not valid').max(180, 'Longitude is not valid'),
+});
+
+/** Full registration payload sent with the photos. `clientRef` makes a retried submit safe. */
+export const createLeadSchema = z.object({
+  ...ownerStepSchema.shape,
+  ...wallShape.shape,
+  location: locationSchema,
+  clientRef: z.uuid(),
+}).refine(areaFits, areaError);
+
+export const ENQUIRY_TYPES = Object.freeze({ ADVERTISER: 'Advertiser', CONTACT: 'Contact' });
+
+export const optionalText = (max) => z.string().trim().max(max, 'This is too long').default('');
+
+export const enquirySchema = z.object({
+  type: choice(ENQUIRY_TYPES, 'Choose the enquiry type'),
+  name: text('Name', 80),
+  mobile: mobileSchema,
+  company: optionalText(100),
+  city: optionalText(60),
+  wallId: z.string().trim().regex(/^(MW-\d+)?$/, 'Wall ID is not valid').default(''),
+  message: text('Message', 1000),
+});
+
+export const updateOwnerSchema = z.object({
+  name: text('Name', 80),
+  whatsapp: mobileSchema,
+  city: z.string().trim().max(60).default(''),
+});
+
+/** Zod error -> { field: message } for forms. */
+export function fieldErrors(error) {
+  const out = {};
+  for (const issue of error.issues) out[issue.path.join('.') || '_'] ??= issue.message;
+  return out;
+}

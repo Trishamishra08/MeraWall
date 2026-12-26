@@ -1,0 +1,288 @@
+/** The full business flow over HTTP: owner, field executive, branch manager, admin, super admin, advertiser. */
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import { WEBSITE_CONTENT } from '@merawall/shared';
+import { MONGO_BINARY } from '../scripts/mongo-version.js';
+
+const uploads = fs.mkdtempSync(path.join(os.tmpdir(), 'merawall-test-'));
+Object.assign(process.env, { NODE_ENV: 'test', UPLOAD_DIR: uploads, OTP_DRIVER: 'console', STORAGE_DRIVER: 'local' });
+const { createApp } = await import('../src/app.js');
+const { connectDb, disconnectDb } = await import('../src/config/db.js');
+const { platformStore: store } = await import('../src/modules/platform/platform.js');
+const { signToken } = await import('../src/core/tokens.js');
+
+let mongo, server, base;
+const T = {}; // tokens by person
+const JPG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(60, 1)]);
+const PHOTO = `data:image/jpeg;base64,${JPG.toString('base64')}`;
+
+async function call(url, { token, method, json, form } = {}) {
+  const res = await fetch(`${base}/api/v1${url}`, {
+    method: method ?? (json || form ? 'POST' : 'GET'),
+    headers: { ...(token && { Authorization: `Bearer ${token}` }), ...(json && { 'Content-Type': 'application/json' }) },
+    body: form ?? (json && JSON.stringify(json)),
+  });
+  const text = await res.text();
+  return { status: res.status, body: text ? JSON.parse(text) : null };
+}
+const ok = async (...args) => {
+  const res = await call(...args);
+  assert.ok(res.status < 300, `${args[0]} -> ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body;
+};
+async function signIn(area, mobile) {
+  const { devOtp } = await ok(`/${area}/auth/otp/request`, { json: { mobile } });
+  return (await ok(`/${area}/auth/otp/verify`, { json: { mobile, otp: devOtp } })).token;
+}
+async function register(token, over = {}) {
+  const form = new FormData();
+  form.append('data', JSON.stringify({
+    clientRef: randomUUID(), ownerName: 'Suresh Meena', whatsapp: '9876500000', address: '12 Tonk Road', city: 'Jaipur', district: 'Jaipur', state: 'Rajasthan', pincode: '302015',
+    wallType: 'HOUSE', adMedium: 'BANNER', ownership: 'OWN', facing: 'MAIN_ROAD', lengthFt: 40, heightFt: 15, areaSqFt: 600, rentAmount: 5000, rentPeriod: 'MONTHLY',
+    location: { lat: 26.9, lng: 75.8 }, ...over,
+  }));
+  for (const slot of ['front', 'road', 'side']) form.append(slot, new Blob([JPG], { type: 'image/jpeg' }), `${slot}.jpg`);
+  return (await ok('/owner/walls', { token, form })).leadId;
+}
+const day = (n = 0) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const visit = { photosOk: true, locationOk: true, ownershipOk: true, lengthFt: 40, heightFt: 15, note: 'Owner showed the papers', location: { lat: 26.9001, lng: 75.8 }, photos: [PHOTO] };
+const agreement = { rentPerMonth: 5200, startDate: day(), months: 12 };
+
+/** Takes a new wall all the way to Available. */
+async function makeAvailable(over) {
+  const id = await register(T.owner, over);
+  await ok(`/admin/leads/${id}/assign`, { token: T.manager, json: { staffId: T.fieldId } });
+  const move = (token, json) => ok(`/admin/leads/${id}/status`, { token, json });
+  await move(T.field, { status: 'CONTACTED' });
+  await move(T.field, { status: 'SITE_VISIT_PENDING', visitAt: day(1) });
+  await ok(`/admin/leads/${id}/visit`, { token: T.field, json: visit });
+  await move(T.manager, { status: 'APPROVED' });
+  await move(T.manager, { status: 'AGREEMENT_PENDING' });
+  await move(T.manager, { status: 'AVAILABLE', agreement });
+  return id;
+}
+
+before(async () => {
+  mongo = await MongoMemoryServer.create({ binary: MONGO_BINARY });
+  await connectDb(mongo.getUri('test'));
+  server = createApp().listen(0);
+  await new Promise((r) => server.once('listening', r));
+  base = `http://127.0.0.1:${server.address().port}`;
+
+  await store.insert('staff', { staffId: 'ST-1', name: 'Super', mobile: '9000000001', role: 'SUPER_ADMIN' });
+  T.super = await signIn('super-admin', '9000000001');
+  const branch = (json) => ok('/super-admin/branches', { token: T.super, json });
+  T.jaipur = (await branch({ name: 'Jaipur', city: 'Jaipur', districts: ['Jaipur'] })).branchId;
+  T.indore = (await branch({ name: 'Indore', city: 'Indore', districts: ['Indore'] })).branchId;
+  const add = (json) => ok('/super-admin/staff', { token: T.super, json });
+  await add({ name: 'Asha Admin', mobile: '9000000002', role: 'ADMIN' });
+  await add({ name: 'Mohan Manager', mobile: '9000000003', role: 'BRANCH_MANAGER', branchId: T.jaipur });
+  T.fieldId = (await add({ name: 'Farhan Field', mobile: '9000000004', role: 'FIELD_EXECUTIVE', branchId: T.jaipur })).staffId;
+  await add({ name: 'Indore Manager', mobile: '9000000005', role: 'BRANCH_MANAGER', branchId: T.indore });
+  T.indoreFieldId = (await add({ name: 'Indore Field', mobile: '9000000006', role: 'FIELD_EXECUTIVE', branchId: T.indore })).staffId;
+  for (const [key, mobile] of [['admin', '9000000002'], ['manager', '9000000003'], ['field', '9000000004'], ['indore', '9000000005']]) T[key] = await signIn('admin', mobile);
+  T.owner = await signIn('owner', '9100000001');
+  for (const [key, mobile, company] of [['brand', '9200000001', 'Chai Point'], ['rival', '9200000002', 'Rival Foods']]) {
+    T[key] = await signIn('advertiser', mobile);
+    await ok('/advertiser/profile', { token: T[key], method: 'PUT', json: { name: 'Neha', company, whatsapp: mobile, city: 'Jaipur' } });
+  }
+});
+after(async () => {
+  server?.close();
+  await disconnectDb();
+  await mongo?.stop();
+  fs.rmSync(uploads, { recursive: true, force: true });
+});
+
+test('sign-in: each panel accepts only its own staff', async () => {
+  assert.equal((await call('/admin/auth/otp/request', { json: { mobile: '9999999999' } })).status, 403);
+  assert.equal((await call('/admin/auth/otp/request', { json: { mobile: '9000000001' } })).status, 403);
+  assert.equal((await call('/super-admin/auth/otp/request', { json: { mobile: '9000000002' } })).status, 403);
+  assert.equal((await call('/super-admin/leads', { token: T.admin })).status, 401);
+  assert.equal((await call('/admin/leads', { token: T.owner })).status, 401);
+  assert.equal((await call('/admin/leads', { token: T.brand })).status, 401);
+  assert.equal((await call('/advertiser/bookings', { token: T.owner })).status, 401);
+  assert.equal((await call('/admin/leads')).status, 401);
+});
+
+test('a new lead reaches the right branch, alerts staff, and stays inside the branch', async () => {
+  const id = await register(T.owner);
+  const lead = await ok(`/admin/leads/${id}`, { token: T.manager });
+  assert.equal(lead.branch.name, 'Jaipur');
+  assert.equal(lead.contact.mobile, '9100000001');
+  assert.ok((await ok('/admin/notifications', { token: T.manager })).items.some((n) => n.link === `/leads/${id}`));
+  assert.equal((await call(`/admin/leads/${id}`, { token: T.indore })).status, 404);
+  assert.equal((await call(`/admin/leads/${id}/remarks`, { token: T.indore, json: { text: 'hello' } })).status, 404);
+  assert.equal((await call(`/admin/leads/${id}`, { token: T.field })).status, 404); // not assigned yet
+  assert.equal((await call(`/admin/leads/${id}/assign`, { token: T.manager, json: { staffId: T.indoreFieldId } })).status, 400);
+  await ok(`/admin/leads/${id}/assign`, { token: T.manager, json: { staffId: T.fieldId } });
+  assert.deepEqual((await ok('/admin/leads', { token: T.field })).map((l) => l.leadId), [id]);
+});
+
+test('roles: a field executive verifies but cannot approve, edit or manage', async () => {
+  const id = await register(T.owner, { lengthFt: 41 });
+  await ok(`/admin/leads/${id}/assign`, { token: T.admin, json: { staffId: T.fieldId } });
+  const move = (token, json) => call(`/admin/leads/${id}/status`, { token, json });
+  assert.equal((await move(T.field, { status: 'REJECTED', reason: 'No' })).status, 403);
+  assert.equal((await move(T.field, { status: 'APPROVED' })).status, 403);
+  assert.equal((await move(T.manager, { status: 'APPROVED' })).status, 409); // steps cannot be skipped
+  assert.equal((await move(T.field, { status: 'CONTACTED' })).status, 200);
+  assert.equal((await move(T.field, { status: 'SITE_VISIT_PENDING' })).status, 400); // needs a date
+  assert.equal((await move(T.field, { status: 'SITE_VISIT_PENDING', visitAt: day(1) })).status, 200);
+  assert.equal((await move(T.manager, { status: 'UNDER_VERIFICATION' })).status, 400); // needs the report
+  assert.ok((await call(`/admin/leads/${id}/visit`, { token: T.field, json: { ...visit, photos: [] } })).body.error.fields.photos);
+  const fake = `data:image/jpeg;base64,${Buffer.from('<script>alert(1)</script>').toString('base64')}`;
+  assert.equal((await call(`/admin/leads/${id}/visit`, { token: T.field, json: { ...visit, photos: [fake] } })).status, 400);
+  const done = await ok(`/admin/leads/${id}/visit`, { token: T.field, json: visit });
+  assert.equal(done.status, 'UNDER_VERIFICATION');
+  assert.ok(done.visit.distanceM > 5 && done.visit.distanceM < 20);
+  assert.equal((await fetch(base + done.visit.photos[0])).status, 200);
+  assert.equal((await move(T.manager, { status: 'REJECTED' })).status, 400); // needs a reason
+  assert.equal((await move(T.manager, { status: 'REJECTED', reason: 'Wall is behind a tree' })).body.rejectionReason, 'Wall is behind a tree');
+  for (const [path, json] of [['/staff'], ['/payments'], ['/reports'], ['/activity'], ['/content'], ['/owners'], ['/advertisers'], ['/branches'], ['/enquiries'], ['/staff', {}], ['/branches', {}]]) {
+    assert.equal((await call(`/admin${path}`, { token: T.field, json })).status, 403, path);
+  }
+  for (const path of ['/staff', '/payments', '/content', '/advertisers', '/activity']) assert.equal((await call(`/admin${path}`, { token: T.manager })).status, 403, path);
+  assert.equal((await call('/admin/settings', { token: T.admin, method: 'PUT', json: {} })).status, 403);
+  assert.equal((await call('/admin/branches', { token: T.admin, json: { name: 'X1', city: 'Ajmer', districts: ['Ajmer'] } })).status, 403);
+});
+
+test('staff: an Admin cannot create an Admin; switching off works at once and frees leads', async () => {
+  assert.equal((await call('/admin/staff', { token: T.admin, json: { name: 'Sneaky', mobile: '9000000020', role: 'ADMIN' } })).status, 403);
+  assert.equal((await call('/admin/staff', { token: T.admin, json: { name: 'No Branch', mobile: '9000000020', role: 'FIELD_EXECUTIVE' } })).status, 400);
+  const add = { name: 'Temp Field', mobile: '9000000021', role: 'FIELD_EXECUTIVE', branchId: T.jaipur };
+  const { staffId } = await ok('/admin/staff', { token: T.admin, json: add });
+  assert.equal((await call('/admin/staff', { token: T.admin, json: add })).status, 409);
+  const token = await signIn('admin', '9000000021');
+  const id = await register(T.owner, { lengthFt: 42 });
+  await ok(`/admin/leads/${id}/assign`, { token: T.manager, json: { staffId } });
+  assert.equal((await call('/admin/leads', { token })).status, 200);
+  await ok(`/admin/staff/${staffId}`, { token: T.admin, method: 'PUT', json: { ...add, active: false } });
+  assert.equal((await call('/admin/leads', { token })).status, 401);
+  assert.equal((await ok(`/admin/leads/${id}`, { token: T.manager })).assignedTo, null);
+  const me = (await ok('/super-admin/staff', { token: T.super })).find((s) => s.role === 'SUPER_ADMIN');
+  assert.equal((await call(`/super-admin/staff/${me.staffId}`, { token: T.super, method: 'PUT', json: { name: 'Super', mobile: '9000000001', role: 'SUPER_ADMIN', active: false } })).status, 409);
+  assert.equal((await call(`/admin/staff/${me.staffId}`, { token: T.admin, method: 'PUT', json: add })).status, 403);
+});
+
+test('booking: request, price, accept, pay, post, complete; the owner and the website follow', async () => {
+  const id = await makeAvailable({ lengthFt: 50, areaSqFt: 700 });
+  const publicList = async (list) => (await ok(`/public/walls?list=${list}`)).some((w) => w.wallId === id);
+  assert.equal(await publicList('available'), true);
+  const listed = await ok(`/advertiser/walls/${id}`, { token: T.brand });
+  assert.doesNotMatch(JSON.stringify(listed), /Suresh|9100000001|9876500000|Tonk|302015|26\.9|5000|5200/);
+
+  const request = { wallId: id, adMedium: 'BANNER', startDate: day(5), months: 3, message: 'Festival campaign' };
+  assert.equal((await call('/advertiser/bookings', { token: T.brand, json: { ...request, adMedium: 'PAINTING' } })).status, 400);
+  assert.equal((await call('/advertiser/bookings', { token: T.brand, json: { ...request, startDate: '2020-01-01' } })).status, 400);
+  const { bookingId } = await ok('/advertiser/bookings', { token: T.brand, json: request });
+  assert.equal((await call('/advertiser/bookings', { token: T.brand, json: request })).status, 409);
+  const rival = await ok('/advertiser/bookings', { token: T.rival, json: request });
+  assert.equal((await call(`/advertiser/bookings/${bookingId}`, { token: T.rival })).status, 404);
+  assert.equal((await call(`/admin/bookings/${bookingId}`, { token: T.indore })).status, 404);
+  assert.equal((await call(`/advertiser/bookings/${bookingId}/accept`, { token: T.brand, json: {} })).status, 409); // no price yet
+
+  const quote = { pricePerMonth: 7000, startDate: day(5), months: 3, note: 'Includes printing' };
+  assert.equal((await call(`/admin/bookings/${bookingId}/quote`, { token: T.field, json: quote })).status, 403);
+  await ok(`/admin/bookings/${bookingId}/quote`, { token: T.manager, json: quote });
+  await ok(`/admin/bookings/${rival.bookingId}/quote`, { token: T.manager, json: quote });
+
+  // Both accept at the same moment: exactly one may win the wall.
+  const both = await Promise.all([[bookingId, T.brand], [rival.bookingId, T.rival]].map(([b, token]) => call(`/advertiser/bookings/${b}/accept`, { token, json: {} })));
+  assert.deepEqual(both.map((r) => r.status).sort(), [200, 409]);
+  const won = both[0].status === 200;
+  const [winner, token, loser, loserToken] = won ? [bookingId, T.brand, rival.bookingId, T.rival] : [rival.bookingId, T.rival, bookingId, T.brand];
+  assert.equal((await ok(`/advertiser/bookings/${loser}`, { token: loserToken })).status, 'DECLINED');
+  const confirmed = await ok(`/advertiser/bookings/${winner}`, { token });
+  assert.equal(confirmed.status, 'CONFIRMED');
+  assert.equal(confirmed.invoice.amount, 21000);
+  assert.equal(await publicList('available'), false);
+  assert.equal(await publicList('booked'), true);
+  assert.equal((await call(`/admin/leads/${id}/status`, { token: T.admin, json: { status: 'AVAILABLE' } })).status, 409); // only the booking frees it
+
+  assert.equal((await call(`/admin/bookings/${winner}/post`, { token: T.field, json: { photo: PHOTO } })).status, 409); // not paid
+  const fieldView = await ok(`/admin/bookings/${winner}`, { token: T.field });
+  assert.equal(fieldView.total, null);
+  assert.equal(fieldView.advertiser.mobile, undefined);
+  await ok(`/admin/invoices/${confirmed.invoice.invoiceId}/paid`, { token: T.admin, json: { reference: 'UPI 1' } });
+  assert.equal((await call(`/admin/invoices/${confirmed.invoice.invoiceId}/paid`, { token: T.admin, json: {} })).status, 409);
+  await ok(`/admin/bookings/${winner}/post`, { token: T.field, json: { photo: PHOTO } });
+  const live = await ok(`/advertiser/bookings/${winner}`, { token });
+  assert.equal(live.status, 'ACTIVE');
+  assert.equal((await fetch(base + live.proof)).status, 200);
+
+  const owed = (await ok('/owner/payments', { token: T.owner })).items.find((p) => p.leadId === id);
+  assert.equal(owed.amount, 5200); // agreed rent, not the expected 5000 and not the advertiser's 7000
+  await ok(`/admin/payments/${owed.id}/paid`, { token: T.admin, json: { reference: 'NEFT 9' } });
+  assert.equal((await ok('/owner/payments', { token: T.owner })).items.find((p) => p.leadId === id).status, 'PAID');
+  const month = day().slice(0, 7);
+  assert.equal((await call('/admin/payments', { token: T.admin, json: { leadId: id, month, amount: 5200 } })).status, 409);
+
+  await ok(`/admin/bookings/${winner}/complete`, { token: T.manager, json: {} });
+  assert.equal(await publicList('available'), true);
+});
+
+test('cancelling a paid booking frees the wall and marks a refund', async () => {
+  const id = await makeAvailable({ lengthFt: 51, areaSqFt: 700 });
+  const booking = { wallId: id, name: 'Walk In', company: 'Walkin Traders', mobile: '9200000009', adMedium: 'BANNER', startDate: day(), months: 2, pricePerMonth: 6000 };
+  const made = await ok('/admin/bookings', { token: T.manager, json: booking });
+  assert.equal(made.status, 'CONFIRMED');
+  assert.equal((await call('/admin/bookings', { token: T.manager, json: booking })).status, 400);
+  await ok(`/admin/invoices/${made.invoice.invoiceId}/paid`, { token: T.admin, json: {} });
+  const cancelled = await ok(`/admin/bookings/${made.bookingId}/cancel`, { token: T.manager, json: { reason: 'Client changed plans' } });
+  assert.equal(cancelled.invoice.status, 'REFUND_DUE');
+  assert.equal((await ok(`/admin/leads/${id}`, { token: T.manager })).status, 'AVAILABLE');
+  // The office created this account; the advertiser can sign in with the same number and see it.
+  const walkIn = await signIn('advertiser', '9200000009');
+  assert.equal((await ok('/advertiser/bookings', { token: walkIn })).length, 1);
+});
+
+test('unpublished walls vanish from the website and the Advertiser App', async () => {
+  const id = await makeAvailable({ lengthFt: 52, areaSqFt: 700 });
+  await ok(`/admin/leads/${id}/publish`, { token: T.manager, json: { published: false } });
+  assert.equal((await call(`/public/walls/${id}`)).status, 404);
+  assert.equal((await ok('/public/walls')).some((w) => w.wallId === id), false);
+  assert.equal((await call(`/advertiser/walls/${id}`, { token: T.brand })).status, 404);
+  assert.equal((await call('/advertiser/bookings', { token: T.brand, json: { wallId: id, adMedium: 'BANNER', startDate: day(2), months: 1 } })).status, 409);
+});
+
+test('content and settings: edits go live, bad pictures and closed registration are refused', async () => {
+  const content = { ...WEBSITE_CONTENT, support: { phone: '9811111111', whatsapp: '9811111111' }, banner: { ...WEBSITE_CONTENT.banner, image: PHOTO } };
+  const saved = await ok('/admin/content', { token: T.admin, method: 'PUT', json: content });
+  assert.match(saved.banner.image, /^\/media\//);
+  assert.equal((await ok('/admin/content', { token: T.admin, method: 'PUT', json: saved })).banner.image, saved.banner.image);
+  assert.equal((await ok('/content/website')).support.phone, '9811111111');
+  assert.equal((await ok('/content/owner-app')).support.phone, '9811111111');
+  assert.equal((await call('/admin/content', { token: T.admin, method: 'PUT', json: { ...content, logo: 'https://evil.example/x.png' } })).status, 400);
+  const settings = { markupPercent: 40, minBookingMonths: 2, paymentBeforePosting: true, registrationOpen: false, bookingOpen: true };
+  await ok('/super-admin/settings', { token: T.super, method: 'PUT', json: settings });
+  await assert.rejects(register(T.owner, { lengthFt: 60 }), /paused/);
+  await ok('/super-admin/settings', { token: T.super, method: 'PUT', json: { ...settings, registrationOpen: true } });
+});
+
+test('reports, dashboard, activity and enquiries', async () => {
+  const report = await ok('/admin/reports', { token: T.manager });
+  assert.equal(report.city[0].name, 'Jaipur');
+  assert.equal(report.city[0].total, report.total);
+  assert.equal((await ok('/admin/reports?from=2020-01-01&to=2020-01-02', { token: T.manager })).total, 0);
+  assert.equal((await ok('/admin/reports', { token: T.indore })).total, 0);
+  const dash = await ok('/super-admin/dashboard', { token: T.super });
+  assert.equal(dash.counts.total, report.total);
+  assert.equal((await ok('/admin/dashboard', { token: T.field })).money, null);
+  assert.ok((await ok('/admin/activity', { token: T.admin })).some((a) => a.action === 'Posted advertisement'));
+  const { enquiryId } = await ok('/public/enquiries', { json: { type: 'CONTACT', name: 'Asha', mobile: '9811111111', message: 'Hello there' } });
+  assert.equal((await ok('/admin/enquiries', { token: T.manager })).length, 0);
+  const list = await ok(`/admin/enquiries/${enquiryId}`, { token: T.admin, json: { status: 'CONTACTED', note: 'Called' } });
+  assert.equal(list[0].status, 'CONTACTED');
+});
+
+test('a token for a missing or malformed person is refused', async () => {
+  assert.equal((await call('/admin/leads', { token: signToken('nobody', 'staff') })).status, 401);
+  assert.equal((await call('/admin/payments/not-an-id/paid', { token: T.admin, json: {} })).status, 409);
+  assert.equal((await call('/admin/leads/%7B%22$ne%22:1%7D', { token: T.admin })).status, 404);
+});

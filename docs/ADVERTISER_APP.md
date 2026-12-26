@@ -1,0 +1,27 @@
+# Advertiser App
+
+For businesses and brands that want to advertise on walls. Open it at `/advertiser/`. It is a mobile web app in the same design as the Owner App.
+
+| Screen | What the advertiser does |
+| --- | --- |
+| Sign in | Mobile number and OTP. New numbers get an account automatically |
+| Home | Sees campaigns, a price waiting for an answer, walls by city |
+| Find Walls | Searches and filters by city, type, advertisement, facing and size |
+| Wall | Sees photos and details, saves the wall, requests its price |
+| Request Price | Chooses banner or painting, start date and months |
+| My Bookings | Follows each request; filters by requests, confirmed, live, closed |
+| Booking | Accepts the price, cancels a request, sees progress and the photo of the posted advertisement |
+| Invoice | Prints or saves as PDF |
+| Saved, Notifications, Profile, Support | Saved walls, updates, company details and GSTIN, WhatsApp and FAQs |
+
+## Booking steps
+
+Price Pending → Price Sent → Confirmed → Ad Live → Completed. A request can also be cancelled by the advertiser or declined by the team, always with a reason.
+
+- Accepting the price reserves the wall. If two advertisers accept at the same moment, only one gets it.
+- Other open requests for that wall are closed, and those advertisers are told.
+- A confirmed booking can only be cancelled by the Mera Wall team. If it was paid, the invoice becomes "Refund Due".
+
+## Privacy
+
+The advertiser never sees the owner's name, phone, address, exact location or rent.

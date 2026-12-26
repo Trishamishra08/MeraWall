@@ -1,0 +1,14 @@
+{
+  "name": "@merawall/admin-panel",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@merawall/client": "^1.0.0",
+    "@merawall/panel": "^1.0.0",
+    "@merawall/ui": "^1.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8"
+  }
+}

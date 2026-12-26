@@ -1,0 +1,28 @@
+{
+  "name": "@merawall/backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "db": "node scripts/dev-db.js",
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "seed": "node scripts/seed.js",
+    "lead:status": "node scripts/lead-status.js",
+    "super-admin": "node scripts/super-admin.js"
+  },
+  "dependencies": {
+    "@merawall/platform": "^1.0.0",
+    "@merawall/shared": "^1.0.0",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.6",
+    "multer": "^2.5.0"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^12.1.0"
+  }
+}

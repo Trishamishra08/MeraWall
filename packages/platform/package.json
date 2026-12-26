@@ -1,0 +1,8 @@
+{
+  "name": "@merawall/platform",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.js" },
+  "dependencies": { "@merawall/shared": "^1.0.0" }
+}

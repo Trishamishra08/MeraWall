@@ -1,0 +1,41 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import preset from '@merawall/ui/tailwind-preset';
+import react from '@vitejs/plugin-react';
+import autoprefixer from 'autoprefixer';
+import tailwindcss from 'tailwindcss';
+import { loadEnv } from 'vite';
+import { APPS } from '../../apps.config.js';
+
+const repo = fileURLToPath(new URL('../..', import.meta.url));
+const slash = (p) => p.replaceAll('\\', '/');
+
+/** '' also loads names without the VITE_ prefix. Those stay here and never reach the browser. */
+export function readEnv(mode) {
+  const env = loadEnv(mode, repo, '');
+  if (!['demo', 'api'].includes(env.VITE_DATA_MODE)) throw new Error('VITE_DATA_MODE must be "demo" or "api". Copy .env.example to .env');
+  return env;
+}
+
+/** The complete Vite configuration of one client. All of them read the same .env in the project's main folder. */
+export function defineClient(name) {
+  const root = path.join(repo, 'apps', name);
+  return ({ mode }) => {
+    readEnv(mode);
+    return {
+      root,
+      base: APPS.find((a) => a.name === name).base,
+      envDir: repo,
+      plugins: [react()],
+      css: {
+        postcss: {
+          plugins: [
+            tailwindcss({ presets: [preset], content: [`${slash(root)}/index.html`, `${slash(root)}/src/**/*.{js,jsx}`, `${slash(repo)}/packages/{ui,client,panel}/src/**/*.jsx`] }),
+            autoprefixer(),
+          ],
+        },
+      },
+      build: { emptyOutDir: true },
+    };
+  };
+}

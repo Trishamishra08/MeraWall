@@ -1,0 +1,61 @@
+# Admin Panels
+
+Two panels, one set of screens (`packages/panel`).
+
+- **Admin Panel** (`/admin/`): Admin, Branch Manager, Field Executive
+- **Super Admin Panel** (`/super-admin/`): Super Admin only
+
+Staff sign in with their registered mobile number and an OTP. The menu shows only what the role can use, and the backend checks every request again.
+
+## Roles
+
+| Can do | Super Admin | Admin | Branch Manager | Field Executive |
+| --- | :-: | :-: | :-: | :-: |
+| Records they see | All | All | Own branch | Assigned to them |
+| See leads, contact owners, report visits, post advertisements | ✓ | ✓ | ✓ | ✓ |
+| Edit, assign, approve, reject, agreement, publish | ✓ | ✓ | ✓ | |
+| Enquiries, prices, bookings, reports, export | ✓ | ✓ | ✓ | |
+| Advertisers, payments, website content, activity history | ✓ | ✓ | | |
+| Staff accounts | All roles | Branch Managers and Field Executives | | |
+| Branches, system settings | ✓ | | | |
+
+Permissions belong to the role and are set in `packages/shared/src/roles.js`. Someone gets a role on the Staff page. Switching a person off signs them out at once and frees their leads.
+
+A field executive never sees prices, payments or an advertiser's phone number.
+
+## Branches
+
+A branch has districts. A new wall goes to the branch of its district by itself. A district belongs to one branch only. A wall outside every district has no branch, and Admin or Super Admin chooses one on the wall's page.
+
+## What each step needs
+
+| Step | Needs |
+| --- | --- |
+| Site Visit | A visit date |
+| Under Verification | The visit report: three checks, measured size, note, 1 to 3 photos, GPS if possible |
+| Available | The agreement: rent per month, start date, months |
+| Rejected | A reason, which the owner sees |
+| Booked, Ad Active | Set by the booking, never by hand |
+| Advertisement posted | The advertiser's payment (can be switched off in Settings) and a photo |
+
+## Document checklist
+
+| Client asked for | Where |
+| --- | --- |
+| Dashboard: total, new, contacted, verification, approved, rejected, available, booked, active | Dashboard |
+| New Wall Leads with ID, customer, mobile, city, size, photo, map, rent, date, staff, status, remarks | New Wall Leads |
+| All Wall Leads, Verified Walls, Rejected Leads | Own pages |
+| View and download photos and video, map, edit, assign, status, remarks, WhatsApp, phone | Wall page |
+| Convert approved leads into Wall Inventory | "Agreement signed: make available" |
+| Wall Inventory, publish and unpublish | Wall Inventory |
+| Owners, Advertisers, Payments, Staff | Own pages |
+| Reports by city, district, day, month and employee | Reports, plus by branch |
+| Excel and CSV export | On every list |
+| Search and filters: city, date, status | Wall lists |
+| Website CMS: banner, logo, About, services, contact, FAQs, blogs, testimonials, cities | Website Content |
+| Activity history, duplicate check | Activity History; "Duplicate?" mark on a lead |
+| New lead notification | Bell and pop-up in the panel |
+
+## Payments
+
+The panel records money that has already moved. It does not transfer money. A rent entry for the owner is created when an advertisement goes live; add later months with "Add owner rent".
