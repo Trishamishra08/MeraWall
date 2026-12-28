@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { LockKeyhole, Smartphone } from 'lucide-react';
 import { fieldErrors, requestOtpSchema, verifyOtpSchema } from '@merawall/shared';
 import { Button, TextInput } from '@merawall/ui';
 import { env } from '../config/env.js';
@@ -9,9 +10,10 @@ const digits = (value, max) => value.replace(/\D/g, '').slice(0, max);
 
 /**
  * Mobile number, then OTP. `children(sent, mobile)` draws the heading. In demo mode `demoNote` explains which
- * numbers work, and `demoNumbers` ([{ label, mobile }]) fills one in.
+ * numbers work, and `demoNumbers` ([{ label, mobile }]) fills one in. `large` (login screens of the apps): taller
+ * fields with an icon in place of the label, and a gradient button.
  */
-export function OtpForm({ children, demoNote = 'Any valid 10-digit number opens with sample data.', demoNumbers = [] }) {
+export function OtpForm({ children, demoNote = 'Any valid 10-digit number opens with sample data.', demoNumbers = [], large = false }) {
   const { signIn } = useSession();
   const [mobile, setMobile] = useState('');
   const [otp, setOtp] = useState('');
@@ -62,17 +64,20 @@ export function OtpForm({ children, demoNote = 'Any valid 10-digit number opens 
     else sendOtp();
   }
 
+  const icon = (Icon) => large && <Icon size={19} className="shrink-0 text-brand" aria-hidden="true" />;
+  const tall = large ? 'min-h-[50px]' : '';
+
   return (
     <div>
       {children(sent, mobile)}
-      <form onSubmit={submit} noValidate className="space-y-4">
+      <form onSubmit={submit} noValidate className={`space-y-4 ${large ? '[&_label]:sr-only' : ''}`}>
         {sent ? (
-          <TextInput key="otp" label="OTP" autoFocus inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(e) => setOtp(digits(e.target.value, 6))} error={error} className="text-center text-base tracking-[0.4em]" />
+          <TextInput key="otp" label="OTP" prefix={icon(LockKeyhole)} autoFocus inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(e) => setOtp(digits(e.target.value, 6))} error={error} className={`text-center text-base tracking-[0.4em] ${tall}`} />
         ) : (
-          <TextInput key="mobile" label="Mobile number" prefix="+91" type="tel" autoComplete="tel-national" value={mobile} onChange={(e) => setMobile(digits(e.target.value, 10))} error={error} placeholder="10-digit number" />
+          <TextInput key="mobile" label="Mobile number" prefix={large ? <span className="flex items-center gap-2.5">{icon(Smartphone)}+91</span> : '+91'} type="tel" autoComplete="tel-national" value={mobile} onChange={(e) => setMobile(digits(e.target.value, 10))} error={error} placeholder={large ? 'Mobile number' : '10-digit number'} className={tall} />
         )}
         {sent && devOtp && <p className="rounded-xl bg-[#FEEDB9] px-3 py-2 text-xs text-[#6B4300]">{env.isDemo ? 'Demo mode' : 'Development mode'}. Your OTP is <strong>{devOtp}</strong></p>}
-        <Button type="submit" className="w-full" loading={busy}>{sent ? 'Verify and continue' : 'Send OTP'}</Button>
+        <Button type="submit" className={large ? 'min-h-[50px] w-full bg-gradient-to-r from-brand-ticker via-brand to-brand-dark text-sm shadow-[0_8px_18px_-6px_rgba(111,36,29,0.55)]' : 'w-full'} loading={busy}>{sent ? 'Verify and continue' : 'Send OTP'}</Button>
       </form>
       {env.isDemo && !sent && (
         <div className="mt-4 text-center text-[11px] text-ink-soft">

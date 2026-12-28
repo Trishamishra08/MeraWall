@@ -46,7 +46,7 @@ The structure follows the approved mockup. Colours, fonts (Playfair Display and 
 
 The top of Home follows the layout the client chose: location and bell, greeting, search and filter. It has no logo, menu button or moving strip; the shortcuts, the bottom bar and Profile lead to every page. The same search bar is on My Walls (`WallSearch.jsx`).
 
-The home page slides between two banners. The first (`HomeBanner.jsx`) is a client photo with its caption as text. The second uses the client photo `brand/home-banner-clean.png` as background. Its text, button and the ad on the wall are real page elements (`WallBanner.jsx` in `packages/client`). The sign-in picture is an original illustration.
+The home page slides between two banners. The first (`HomeBanner.jsx`) is a client photo with its caption as text. The second uses the client photo `brand/home-banner-clean.png` as background. Its text, button and the ad on the wall are real page elements (`WallBanner.jsx` in `packages/client`). The login screen slides between three banners: `WelcomeBanner.jsx` (client photo), the shared `LoginBanner.jsx` and `OwnerLoginBanner.jsx`; their words are text too.
 
 ## API used
 

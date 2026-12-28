@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { OtpForm } from '../auth/OtpForm.jsx';
 import { Logo } from '../Logo.jsx';
@@ -6,19 +7,55 @@ import { BannerSlider } from './BannerSlider.jsx';
 import { LoginBanner } from './LoginBanner.jsx';
 
 const STANDARD = [<LoginBanner key="standard" />];
+const EDGE = 'M0 36C2 20 20 10 50 10C96 10 130 20 180 20S264 10 310 10C340 10 358 20 360 36';
 
-/** Several `banners` become a slider. All need a 5:3 picture with pb-5 below, like LoginBanner. */
+/** Continues the picture below its end with its own reflection, which shows only in the two corners beside the curve. */
+const Slide = ({ children }) => <div className="overflow-hidden bg-brand pb-[30px]"><div className="[-webkit-box-reflect:below]">{children}</div></div>;
+
+/**
+ * The curve of the white form with a thin maroon edge, and the floating logo in its dip. It starts 6px above the end of
+ * the picture and covers none of it but the part behind the logo. The logo turns once when `banner` changes.
+ */
+function Curve({ banner }) {
+  const logo = useRef(null);
+  const shown = useRef(banner);
+  const turning = useRef(null);
+  useEffect(() => {
+    if (shown.current === banner) return;
+    shown.current = banner;
+    if (turning.current?.playState === 'running' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    turning.current = logo.current.animate({ transform: ['rotate(0deg) scale(1)', 'rotate(180deg) scale(0.88)', 'rotate(360deg) scale(1)'] }, { duration: 650, easing: 'cubic-bezier(0.45, 0, 0.2, 1)' });
+  }, [banner]);
+  return (
+    <div className="pointer-events-none relative z-10 -mt-9 h-9">
+      <svg viewBox="0 0 360 36" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden="true">
+        <path d={EDGE} className="fill-none stroke-brand" strokeWidth="6" vectorEffect="non-scaling-stroke" />
+        <path d={EDGE} className="fill-white" />
+      </svg>
+      {/* Covers the hairline that shows where the curve meets the form when the banner's height is not a whole pixel. */}
+      <div className="absolute inset-x-0 -bottom-0.5 h-1 bg-white" />
+      <div className="absolute left-1/2 top-[30px] -translate-x-1/2 -translate-y-1/2">
+        <div className="logo-float relative flex size-[88px] items-center justify-center rounded-full bg-white shadow-[0_8px_22px_-4px_rgba(111,36,29,0.35)]">
+          <div ref={logo}><Logo width="72" height="36" className="w-[72px]" /></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Several `banners` become a slider. All need a 5:3 picture, like LoginBanner. */
 export function LoginScreen({ title, text, banners = STANDARD }) {
   const { status } = useSession();
   const location = useLocation();
+  const [banner, setBanner] = useState(0);
   if (status === 'signedIn') return <Navigate to={location.state?.from ?? '/'} replace />;
   return (
-    <div className="flex min-h-dvh flex-col">
-      <BannerSlider slides={banners} />
-      <main className="relative -mt-5 flex-1 rounded-t-[20px] bg-white px-5 pb-8 pt-6">
-        <Logo width="150" height="75" className="mx-auto mb-4 w-[150px]" />
+    <div className="flex min-h-dvh flex-col bg-white">
+      <BannerSlider slides={banners.map((b) => <Slide key={b.key}>{b}</Slide>)} dots="bottom-[52px]" onChange={setBanner} />
+      <Curve banner={banner} />
+      <main className="flex-1 px-6 pb-8 pt-[50px]">
         <div className="mx-auto max-w-sm">
-          <OtpForm>
+          <OtpForm large>
             {(sent, mobile) => (
               <>
                 <h1 className="text-center font-heading text-[22px] font-semibold text-brand-dark">{sent ? 'Enter the OTP' : title}</h1>

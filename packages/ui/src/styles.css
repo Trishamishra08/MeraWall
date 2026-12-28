@@ -11,6 +11,10 @@
   .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 }
 
+/* The logo on the login screens of the apps. */
+@keyframes logo-float { 0%, 100% { transform: translateY(3px) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
+.logo-float { animation: logo-float 3s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

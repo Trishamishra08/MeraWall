@@ -6,6 +6,7 @@ import { InvoicePage } from '../features/earnings/InvoicePage.jsx';
 import { HowItWorksPage } from '../features/support/HowItWorksPage.jsx';
 import { EarningsPage } from '../features/earnings/EarningsPage.jsx';
 import { OwnerLoginBanner } from '../features/login/OwnerLoginBanner.jsx';
+import { WelcomeBanner } from '../features/login/WelcomeBanner.jsx';
 import { HomePage } from '../features/home/HomePage.jsx';
 import { ProfilePage } from '../features/profile/ProfilePage.jsx';
 import { RequestsPage } from '../features/requests/RequestsPage.jsx';
@@ -15,7 +16,7 @@ import { WallTrackingPage } from '../features/walls/WallTrackingPage.jsx';
 import { AppLayout, ContentProvider, LoginBanner, LoginScreen, NotificationsPage, SignedInOnly, SupportPage } from '@merawall/client';
 import { useNav } from './nav.js';
 
-const LOGIN_BANNERS = [<LoginBanner key="blue" />, <OwnerLoginBanner key="purple" />];
+const LOGIN_BANNERS = [<WelcomeBanner key="welcome" />, <LoginBanner key="blue" />, <OwnerLoginBanner key="purple" />];
 
 export function App() {
   const { pathname } = useLocation();

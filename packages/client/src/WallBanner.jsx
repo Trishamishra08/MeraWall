@@ -1,6 +1,7 @@
 import { ArrowRight, Coins, MapPin, Megaphone, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useContent } from './content.jsx';
+import { Logo } from './Logo.jsx';
 import background from './assets/home-banner.webp';
 
 const POINTS = [
@@ -15,7 +16,7 @@ const CORNERS = ['left-0 top-0 border-l-2 border-t-2', 'right-0 top-0 border-r-2
  * Lies on the wall in the photo. The numbers follow the wall panel in home-banner.webp: its base is level and
  * its top falls away to the left. If the photo changes, set them again. cqw = 1% of the banner width.
  */
-function AdOnWall() {
+function AdOnWall({ logo }) {
   return (
     <div
       aria-hidden="true"
@@ -24,10 +25,17 @@ function AdOnWall() {
     >
       <div className="relative flex h-[78%] w-[78%] flex-col items-center justify-center gap-[1cqw]">
         {CORNERS.map((c) => <span key={c} className={`absolute size-[5cqw] border-[#7A1230] ${c}`} />)}
-        <div className="flex items-center gap-[1.4cqw] text-[#7A1230]">
-          <Megaphone className="size-[8.5cqw] -rotate-12" strokeWidth={1.8} />
-          <p className="whitespace-nowrap text-[5.4cqw] font-bold leading-[1.05]">YOUR<br />BRAND HERE</p>
-        </div>
+        {logo ? (
+          <>
+            <Logo alt="" className="h-[11cqw] w-[22cqw]" />
+            <p className="whitespace-nowrap text-[4.4cqw] font-bold leading-none text-[#7A1230]">YOUR BRAND HERE</p>
+          </>
+        ) : (
+          <div className="flex items-center gap-[1.4cqw] text-[#7A1230]">
+            <Megaphone className="size-[8.5cqw] -rotate-12" strokeWidth={1.8} />
+            <p className="whitespace-nowrap text-[5.4cqw] font-bold leading-[1.05]">YOUR<br />BRAND HERE</p>
+          </div>
+        )}
         <p className="whitespace-nowrap rounded-[0.8cqw] bg-[#7A1230] px-[2.4cqw] py-[1.1cqw] text-[3cqw] font-semibold leading-none tracking-wide text-white">AD SPACE AVAILABLE</p>
       </div>
     </div>
@@ -37,15 +45,16 @@ function AdOnWall() {
 /**
  * The main banner. Everything scales with its width. With `compact` (website), larger screens get a shorter
  * banner: its height follows the screen, the photo is cropped around the wall, and the text has fixed sizes.
+ * `logo` shows the logo on the wall, above the words, in place of the megaphone.
  */
-export function WallBanner({ to, compact = false }) {
+export function WallBanner({ to, compact = false, logo = false }) {
   const { banner } = useContent();
   const wide = (classes) => (compact ? classes : '');
   return (
     <Link to={to} className={`relative block aspect-[2/1] overflow-hidden bg-[#FBF1EA] [container-type:inline-size] ${wide('md:aspect-auto md:h-[clamp(300px,50vh,400px)]')}`}>
       <div className="absolute inset-x-0 top-1/2 aspect-[2/1] -translate-y-1/2">
         <img src={banner.image || background} alt="" width="1774" height="887" className="size-full object-cover" />
-        {!banner.image && <AdOnWall />}
+        {!banner.image && <AdOnWall logo={logo} />}
       </div>
       {/* Any photo may be uploaded, so keep the text readable on it. */}
       {banner.image && <div className="absolute inset-y-0 left-0 w-3/4 bg-gradient-to-r from-[#FBF1EA] via-[#FBF1EA]/85 to-transparent" />}

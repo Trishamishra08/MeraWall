@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 
 const SECONDS = 5;
 
-/** Shows one banner at a time. Moves on by itself until the visitor swipes or picks one. `dots`: classes for their place, `dot`: colour of the current one. */
-export function BannerSlider({ slides, dots = 'bottom-5', dot = 'bg-white' }) {
+/** Shows one banner at a time. Moves on by itself until the visitor swipes or picks one. `dots`: classes for their place, `dot`: colour of the current one. `onChange(index)`: a banner came into view. */
+export function BannerSlider({ slides, dots = 'bottom-5', dot = 'bg-white', onChange }) {
   const track = useRef(null);
   const [current, setCurrent] = useState(0);
   const [auto, setAuto] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -14,6 +14,8 @@ export function BannerSlider({ slides, dots = 'bottom-5', dot = 'bg-white' }) {
     const timer = setTimeout(() => show((current + 1) % slides.length), SECONDS * 1000);
     return () => clearTimeout(timer);
   }, [auto, current, slides.length]);
+
+  useEffect(() => { onChange?.(current); }, [current, onChange]);
 
   if (slides.length < 2) return slides[0];
   return (
