@@ -1,6 +1,6 @@
 # Advertiser App
 
-For businesses and brands that want to advertise on walls. Open it at `/advertiser/`. It is a mobile web app with its own white and violet design. Its colours and fonts are in `apps/advertiser-app/theme.js`.
+For businesses and brands that want to advertise on walls. Open it at `/advertiser/`. It is a mobile web app in the Mera Wall colours, with a plainer design than the Owner App. The differences are in `apps/advertiser-app/theme.js`.
 
 | Screen | What the advertiser does |
 | --- | --- |

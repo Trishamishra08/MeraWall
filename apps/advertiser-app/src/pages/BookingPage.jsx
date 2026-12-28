@@ -29,7 +29,7 @@ function Booking({ booking: b, show }) {
     <div className="space-y-3 px-4 pt-3">
       <Card className="flex items-center gap-3 !rounded-2xl p-2.5"><img src={mediaUrl(b.wall.cover)} alt="" className="h-[74px] w-[92px] rounded-xl object-cover" /><div className="min-w-0 flex-1 space-y-0.5 text-[11px]"><div className="flex items-center justify-between gap-2"><h2 className="text-[13px] font-semibold">{b.wall.wallId}</h2><BookingBadge status={b.status} /></div><p>{WALL_TYPES[b.wall.wallType]}, {b.wall.city}</p><p className="text-ink-soft">{formatSize(b.wall.size)}</p></div></Card>
       {b.status === B.QUOTED && (
-        <section className="space-y-2.5 rounded-2xl bg-gradient-to-r from-[#F4F0FF] to-[#E2D8FD] p-4">
+        <section className="space-y-2.5 rounded-2xl bg-gradient-to-r from-[#FFF5F2] to-brand-tint p-4">
           <h2 className="text-xs font-medium">Your price is ready</h2>
           <p><span className="text-xl font-bold">{formatRupees(b.total)}</span><span className="block text-[11px] text-ink-soft">{formatRupees(b.pricePerMonth)} per month for {b.months} {b.months === 1 ? 'month' : 'months'}</span></p>
           {b.quoteNote && <p className="text-xs">{b.quoteNote}</p>}
