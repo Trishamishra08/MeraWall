@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import hoarding from '../assets/hoarding.webp';
+import wallPhoto from '../assets/login-wall.jpg';
 import { OtpForm } from '../auth/OtpForm.jsx';
 import { Logo } from '../Logo.jsx';
 import { useSession } from '../session.jsx';
@@ -10,7 +10,7 @@ export function LoginScreen({ title, text }) {
   if (status === 'signedIn') return <Navigate to={location.state?.from ?? '/'} replace />;
   return (
     <div className="flex min-h-dvh flex-col">
-      <img src={hoarding} alt="" className="h-[34dvh] w-full object-cover object-[60%_20%]" />
+      <img src={wallPhoto} alt="" className="h-[34dvh] w-full object-cover object-[70%_75%]" />
       <main className="relative -mt-6 flex-1 rounded-t-[28px] bg-white px-5 pb-8 pt-6">
         <Logo width="150" height="75" className="mx-auto mb-4 w-[150px]" />
         <div className="mx-auto max-w-sm">
