@@ -26,7 +26,7 @@ export function Header() {
       <p className={`overflow-hidden whitespace-nowrap px-2 text-center text-[clamp(8.5px,2.6vw,12px)] font-medium leading-7 text-white transition-colors duration-300 ${clear ? 'bg-black/35' : 'bg-brand-ticker'}`}>{ticker.join('  |  ')}</p>
       <div className={`border-b transition-colors ${clear ? 'border-white/15' : 'border-cream-line'}`}>
         <div className="flex h-[59px] items-center gap-3 px-3 md:px-6">
-          <Link to="/" aria-label="Mera Wall home" className="shrink-0"><Logo width="100" height="50" className={`w-[100px] ${clear ? 'logo-on-photo' : ''}`} /></Link>
+          <Link to="/" aria-label="Mera Wall home" className="shrink-0"><Logo onDark={clear} width="100" height="50" className="w-[100px]" /></Link>
           <nav aria-label="Main" className="hidden flex-1 justify-center gap-2.5 lg:flex xl:gap-6">
             {LINKS.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.to === '/'} className={({ isActive }) => `relative whitespace-nowrap py-2 text-[11.5px] font-medium after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:bg-[#F2B04A] after:transition-transform after:duration-300 hover:after:scale-x-100 xl:text-[13px] ${isActive ? '' : 'after:scale-x-0'}`}>{l.label}</NavLink>

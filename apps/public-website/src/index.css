@@ -10,9 +10,6 @@ body { background: #fff; }
 /* Header height: moving strip 28px + menu 60px. Photos at the top of a page lie behind it. */
 :root { --header: 88px; }
 
-/* The logo in its own colours on a photo: a thin white edge keeps the blue letters readable. */
-.logo-on-photo { filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff) drop-shadow(0 1px 3px rgb(0 0 0 / .45)); }
-
 /*
  * Home slider. Card 1 grows into the large photo, the others move one place to the left. All four cards fit on the screen.
  * Phones: a compact banner of the height --photo with only the title and an arrow on it, and the cards right below it (--below).
