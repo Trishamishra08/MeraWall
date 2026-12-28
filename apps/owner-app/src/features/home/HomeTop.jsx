@@ -64,17 +64,17 @@ export function HomeTop({ walls }) {
   const state = walls?.find((w) => w.address.city === user.city)?.address.state ?? 'India';
   const firstName = user.name?.trim().split(/\s+/)[0] || 'Wall Owner';
   return (
-    <header className="px-3 pb-3.5 pt-[max(8px,env(safe-area-inset-top))]">
+    <header className="px-3 pb-2.5 pt-[max(4px,env(safe-area-inset-top))]">
       <div className="flex items-center justify-between gap-3">
-        <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" className="-ml-0.5 flex min-h-10 min-w-0 items-center gap-1.5 text-[13px] font-medium">
-          <MapPin size={19} className="shrink-0 fill-brand text-white" strokeWidth={1.6} aria-hidden="true" />
+        <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" className="-ml-0.5 flex min-h-9 min-w-0 items-center gap-1 text-xs font-medium">
+          <MapPin size={16} className="shrink-0 fill-brand text-white" strokeWidth={1.6} aria-hidden="true" />
           <span className="truncate">{user.city ? `${user.city}, ${state}` : 'Set your location'}</span>
-          <ChevronDown size={16} className="shrink-0" aria-hidden="true" />
+          <ChevronDown size={14} className="shrink-0" aria-hidden="true" />
         </button>
         <span className="-mr-2 shrink-0"><BellLink /></span>
       </div>
-      <h1 className="mt-1 truncate text-[21px] font-semibold leading-tight">Hello, {firstName} <span aria-hidden="true">👋</span></h1>
-      <p className="mb-3.5 mt-1 text-xs text-ink-soft">Turn your empty wall into monthly income</p>
+      <h1 className="truncate text-[17px] font-semibold leading-tight">Hello, {firstName} <span aria-hidden="true">👋</span></h1>
+      <p className="mb-2 mt-0.5 text-[11px] text-ink-soft">Turn your empty wall into monthly income</p>
       <WallSearch filter={NO_FILTER} walls={walls} onChange={(filter) => navigate(`/walls?${toQuery(filter)}`)} />
       {open && <CitySheet cities={citiesOf(walls)} onClose={() => setOpen(false)} />}
     </header>
