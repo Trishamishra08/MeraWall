@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 
 const SECONDS = 5;
 
-/** Shows one banner at a time. Moves on by itself until the visitor swipes or picks one. */
-export function BannerSlider({ slides }) {
+/** Shows one banner at a time. Moves on by itself until the visitor swipes or picks one. `dots`: classes for their place, `dot`: colour of the current one. */
+export function BannerSlider({ slides, dots = 'bottom-5', dot = 'bg-white' }) {
   const track = useRef(null);
   const [current, setCurrent] = useState(0);
   const [auto, setAuto] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -26,10 +26,10 @@ export function BannerSlider({ slides }) {
       >
         {slides.map((slide, i) => <div key={i} className="w-full shrink-0 snap-start">{slide}</div>)}
       </div>
-      <div className="absolute inset-x-0 bottom-5 flex justify-center">
+      <div className={`pointer-events-none absolute inset-x-0 flex justify-center ${dots}`}>
         {slides.map((_, i) => (
-          <button key={i} type="button" aria-label={`Show banner ${i + 1} of ${slides.length}`} aria-current={i === current} onClick={() => { setAuto(false); show(i); }} className="p-1.5">
-            <span className={`block h-1.5 rounded-full shadow ring-1 ring-black/20 transition-all ${i === current ? 'w-4 bg-white' : 'w-1.5 bg-white/70'}`} />
+          <button key={i} type="button" aria-label={`Show banner ${i + 1} of ${slides.length}`} aria-current={i === current} onClick={() => { setAuto(false); show(i); }} className="pointer-events-auto p-1.5">
+            <span className={`block h-1.5 rounded-full shadow ring-1 ring-black/20 transition-all ${i === current ? `w-4 ${dot}` : 'w-1.5 bg-white/70'}`} />
           </button>
         ))}
       </div>

@@ -28,7 +28,7 @@ export function App() {
         <Routes>
           <Route path="/login" element={<LoginScreen title="Welcome, Advertiser!" text="Find the right wall for your brand." />} />
           <Route element={<SignedInOnly />}>
-            <Route element={<AppLayout nav={nav} />}>
+            <Route element={<AppLayout nav={nav} flat />}>
               <Route index element={<HomePage />} />
               <Route path="/walls" element={<WallsPage />} />
               <Route path="/walls/:wallId" element={<WallPage />} />

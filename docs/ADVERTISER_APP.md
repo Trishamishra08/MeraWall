@@ -1,11 +1,11 @@
 # Advertiser App
 
-For businesses and brands that want to advertise on walls. Open it at `/advertiser/`. It is a mobile web app in the same design as the Owner App.
+For businesses and brands that want to advertise on walls. Open it at `/advertiser/`. It is a mobile web app with its own white and violet design. Its colours and fonts are in `apps/advertiser-app/theme.js`.
 
 | Screen | What the advertiser does |
 | --- | --- |
 | Sign in | Mobile number and OTP. New numbers get an account automatically |
-| Home | Sees campaigns, a price waiting for an answer, walls by city |
+| Home | Searches, picks a kind of wall, sees available walls, a price waiting for an answer, campaigns, walls by city |
 | Find Walls | Searches and filters by city, type, advertisement, facing and size |
 | Wall | Sees photos and details, saves the wall, requests its price |
 | Request Price | Chooses banner or painting, start date and months |

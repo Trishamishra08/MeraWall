@@ -17,8 +17,8 @@ export function readEnv(mode) {
   return env;
 }
 
-/** The complete Vite configuration of one client. All of them read the same .env in the project's main folder. */
-export function defineClient(name) {
+/** The complete Vite configuration of one client. All of them read the same .env in the project's main folder. `theme` replaces design tokens of the preset. */
+export function defineClient(name, { theme = {} } = {}) {
   const root = path.join(repo, 'apps', name);
   return ({ mode }) => {
     readEnv(mode);
@@ -30,7 +30,7 @@ export function defineClient(name) {
       css: {
         postcss: {
           plugins: [
-            tailwindcss({ presets: [preset], content: [`${slash(root)}/index.html`, `${slash(root)}/src/**/*.{js,jsx}`, `${slash(repo)}/packages/{ui,client,panel}/src/**/*.jsx`] }),
+            tailwindcss({ presets: [preset], theme: { extend: theme }, content: [`${slash(root)}/index.html`, `${slash(root)}/src/**/*.{js,jsx}`, `${slash(repo)}/packages/{ui,client,panel}/src/**/*.jsx`] }),
             autoprefixer(),
           ],
         },

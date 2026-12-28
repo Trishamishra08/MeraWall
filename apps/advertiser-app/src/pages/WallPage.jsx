@@ -15,16 +15,16 @@ function Wall({ wall }) {
     ['Wall ID', wall.wallId], ['Size', formatSize(wall.size)], ['Advertising area', `${wall.size.areaSqFt} sq ft`], ['Facing', FACINGS[wall.facing]], ['Suitable for', AD_MEDIUMS[wall.adMedium]],
   ];
   return (
-    <div className="space-y-3 px-3 pt-3">
-      <img src={mediaUrl(wall.photos[active]?.url)} alt={`${name}: ${labelOf(wall.photos[active]?.slot)}`} className="aspect-[3/2] w-full rounded-xl bg-cream-deep object-cover" />
+    <div className="space-y-3 px-4 pt-3">
+      <img src={mediaUrl(wall.photos[active]?.url)} alt={`${name}: ${labelOf(wall.photos[active]?.slot)}`} className="aspect-[3/2] w-full rounded-2xl bg-cream-deep object-cover" />
       <div className="grid grid-cols-3 gap-2">
-        {wall.photos.map((p, i) => <button key={p.slot} type="button" aria-label={`Show ${labelOf(p.slot)}`} aria-pressed={i === active} onClick={() => setActive(i)} className={`overflow-hidden rounded-lg border-2 ${i === active ? 'border-brand' : 'border-transparent'}`}><img src={mediaUrl(p.url)} alt="" className="aspect-[3/2] w-full object-cover" /></button>)}
+        {wall.photos.map((p, i) => <button key={p.slot} type="button" aria-label={`Show ${labelOf(p.slot)}`} aria-pressed={i === active} onClick={() => setActive(i)} className={`overflow-hidden rounded-xl border-2 ${i === active ? 'border-brand' : 'border-transparent'}`}><img src={mediaUrl(p.url)} alt="" className="aspect-[3/2] w-full object-cover" /></button>)}
       </div>
       <div className="flex items-start justify-between gap-3">
-        <div><h2 className="font-heading text-lg font-semibold text-brand-dark">{name}</h2><p className="flex items-center gap-1 text-[11px] text-ink-soft"><MapPin size={12} aria-hidden="true" />{wall.district === wall.city ? '' : `${wall.district}, `}{wall.state}</p></div>
+        <div><h2 className="font-heading text-lg font-semibold">{name}</h2><p className="flex items-center gap-1 text-[11px] text-ink-soft"><MapPin size={12} aria-hidden="true" />{wall.district === wall.city ? '' : `${wall.district}, `}{wall.state}</p></div>
         <StatusBadge tone={wall.available ? 'success' : 'info'}>{wall.available ? 'Available' : 'Booked'}</StatusBadge>
       </div>
-      <Card as="dl" className="divide-y divide-cream-line px-3">{rows.map(([k, v]) => <div key={k} className="flex justify-between gap-6 py-2 text-xs"><dt className="text-ink-soft">{k}</dt><dd className="text-right font-medium">{v}</dd></div>)}</Card>
+      <Card as="dl" className="divide-y divide-cream-line !rounded-2xl px-4">{rows.map(([k, v]) => <div key={k} className="flex justify-between gap-6 py-2 text-xs"><dt className="text-ink-soft">{k}</dt><dd className="text-right font-medium">{v}</dd></div>)}</Card>
       {wall.available
         ? <><p className="text-center text-[11px] text-ink-soft">Tell us your dates and we send you the price. You pay only after you accept it.</p><Link to={`/walls/${wall.wallId}/book`} className={buttonClass('primary', 'w-full')}>Request Price</Link></>
         : <Link to="/walls" className={buttonClass('outline', 'w-full')}>See other walls</Link>}

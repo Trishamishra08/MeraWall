@@ -12,7 +12,7 @@ function RequestForm({ wall, settings }) {
   const mediums = wall.adMedium === 'BOTH' ? MEDIUMS : MEDIUMS.filter((m) => m.value === wall.adMedium);
   const f = useForm({ wallId: wall.wallId, adMedium: mediums.length === 1 ? mediums[0].value : '', startDate: today(), months: Math.max(3, settings.minBookingMonths), message: '' }, bookingRequestSchema);
   return (
-    <Card as="form" noValidate className="space-y-4 p-3" onSubmit={f.submit(async (v) => { const b = await send('/bookings', v); navigate(`/bookings/${b.bookingId}`, { replace: true }); })}>
+    <Card as="form" noValidate className="space-y-4 !rounded-2xl p-4" onSubmit={f.submit(async (v) => { const b = await send('/bookings', v); navigate(`/bookings/${b.bookingId}`, { replace: true }); })}>
       <ChoiceGroup label="What do you want on the wall?" options={mediums} {...f.choose('adMedium')} />
       <div className="grid grid-cols-2 gap-3">
         <TextInput label="Start date" type="date" min={today()} {...f.bind('startDate')} />
@@ -39,8 +39,8 @@ export function BookPage() {
       {!ready && !error && <Spinner />}
       {error && <ErrorState message={error.message} />}
       {ready && (
-        <div className="space-y-3 px-3 pt-3">
-          <Card className="flex items-center gap-3 p-2.5"><img src={mediaUrl(wall.data.photos[0]?.url)} alt="" className="h-16 w-20 rounded-lg object-cover" /><div className="text-[11px]"><h2 className="text-[13px] font-semibold">{wallId}</h2><p>{WALL_TYPES[wall.data.wallType]}, {wall.data.city}</p><p className="text-ink-soft">{formatSize(wall.data.size)}</p></div></Card>
+        <div className="space-y-3 px-4 pt-3">
+          <Card className="flex items-center gap-3 !rounded-2xl p-2.5"><img src={mediaUrl(wall.data.photos[0]?.url)} alt="" className="h-16 w-20 rounded-xl object-cover" /><div className="text-[11px]"><h2 className="text-[13px] font-semibold">{wallId}</h2><p>{WALL_TYPES[wall.data.wallType]}, {wall.data.city}</p><p className="text-ink-soft">{formatSize(wall.data.size)}</p></div></Card>
           {!wall.data.available && <ErrorState message="This wall is already booked." />}
           {wall.data.available && !settings.data.bookingOpen && <div className="space-y-3 text-center"><ErrorState message="New booking requests are paused. Please call us." /><Link to="/support" className={buttonClass()}>Contact us</Link></div>}
           {wall.data.available && settings.data.bookingOpen && (user.company

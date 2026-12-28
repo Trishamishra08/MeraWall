@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { LogOut, Menu, Search, X } from 'lucide-react';
+import { LogOut, Menu, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Logo } from '../Logo.jsx';
 import { useSession } from '../session.jsx';
@@ -7,8 +7,8 @@ import { BellLink } from './BellLink.jsx';
 
 const iconButton = 'relative flex size-9 items-center justify-center rounded-full';
 
-/** Home header of an app. `links`: the side menu, [{ to, icon, label }]. `search`: { to, label }. */
-export function AppHeader({ name, links, search }) {
+/** Home header of an app. `links`: the side menu, [{ to, icon, label }]. `action`: the button beside the bell, { to, icon, label }. */
+export function AppHeader({ name, links, action: { to: actionTo, icon: ActionIcon, label: actionLabel } }) {
   const { user, signOut } = useSession();
   const menu = useRef(null);
   // The native dialog handles focus and Escape; close it if the screen changes.
@@ -19,7 +19,7 @@ export function AppHeader({ name, links, search }) {
       <button type="button" className={iconButton} aria-label="Open menu" onClick={() => menu.current.showModal()}><Menu size={21} /></button>
       <Logo width="76" height="38" className="ml-9 w-[76px]" />
       <div className="flex">
-        <Link to={search.to} className={iconButton} aria-label={search.label}><Search size={19} /></Link>
+        <Link to={actionTo} className={iconButton} aria-label={actionLabel}><ActionIcon size={19} /></Link>
         <BellLink />
       </div>
 
