@@ -28,7 +28,7 @@ function Wall({ wall }) {
       <Link to={back[0]} className="inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-brand md:text-sm"><ArrowLeft size={15} aria-hidden="true" />{back[1]}</Link>
       <div className="mt-1 grid gap-5 md:grid-cols-2 md:gap-8">
         <div>
-          <img src={mediaUrl(wall.photos[active]?.url)} alt={`${name}: ${labelOf(wall.photos[active]?.slot)}`} className="aspect-[3/2] w-full rounded-xl bg-cream-deep object-cover" />
+          <img src={mediaUrl(wall.photos[active]?.url)} alt={`${name}: ${labelOf(wall.photos[active]?.slot)}`} className="aspect-[3/2] w-full rounded-xl bg-black/5 object-cover" />
           <div className="mt-2 grid grid-cols-3 gap-2">
             {wall.photos.map((p, i) => (
               <button key={p.slot} type="button" aria-label={`Show ${labelOf(p.slot)}`} aria-pressed={i === active} onClick={() => setActive(i)} className={`overflow-hidden rounded-lg border-2 ${i === active ? 'border-brand' : 'border-transparent'}`}><img src={mediaUrl(p.url)} alt="" className="aspect-[3/2] w-full object-cover" /></button>

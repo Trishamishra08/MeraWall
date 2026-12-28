@@ -23,7 +23,7 @@ export function App() {
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   return (
     <ContentProvider path="/content/website" initial={WEBSITE_CONTENT}>
-      <div className="flex min-h-dvh flex-col bg-cream">
+      <div className="flex min-h-dvh flex-col">
         <Header />
         <main className="flex-1">
           <Routes>

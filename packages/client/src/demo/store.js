@@ -1,15 +1,12 @@
 /** Demo records in this browser's storage, with the same store functions the backend offers. */
 import { Refusal } from '@merawall/platform';
-import wall1 from './photos/wall-1.jpg';
-import wall2 from './photos/wall-2.jpg';
-import wall3 from './photos/wall-3.jpg';
-import wall4 from './photos/wall-4.jpg';
-import wall5 from './photos/wall-5.jpg';
-import { firstData } from './seed.js';
+import { firstData, refreshSamples } from './seed.js';
 
 const KEY = 'merawall.demo.v2';
 /** Stored by name, because a picture's address differs between the clients. */
-const SAMPLE_PHOTOS = { wall1, wall2, wall3, wall4, wall5 };
+const SAMPLE_PHOTOS = Object.fromEntries(
+  Object.entries(import.meta.glob('./photos/*.jpg', { eager: true, import: 'default' })).map(([file, url]) => [`wall${file.match(/\d+/)[0]}`, url]),
+);
 export const mediaUrl = (key) => (key ? SAMPLE_PHOTOS[key] ?? key : null);
 
 export function save(db) {
@@ -22,7 +19,11 @@ export function save(db) {
 
 export function load() {
   const saved = localStorage.getItem(KEY);
-  if (saved) return JSON.parse(saved);
+  if (saved) {
+    const db = JSON.parse(saved);
+    if (refreshSamples(db)) save(db);
+    return db;
+  }
   const db = firstData(readOld());
   localStorage.removeItem('merawall.demo.v1');
   save(db);

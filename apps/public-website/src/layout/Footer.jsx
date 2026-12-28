@@ -11,9 +11,9 @@ const link = 'inline-flex min-h-8 items-center text-xs text-white/85 hover:text-
 export function Footer() {
   const { support, posts } = useContent();
   return (
-    <footer className="mt-10 bg-[#4A1712] text-white">
+    <footer className="bg-[#4A1712] text-white">
       <div className="h-2.5" style={BAND} />
-      <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-x-4 gap-y-6 px-4 py-7 md:grid-cols-5 xl:px-0">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-6 px-3 py-7 md:grid-cols-5 md:px-6">
         <div className="col-span-2 md:col-span-1">
           <p className="mb-2 font-heading text-xl font-semibold">Mera Wall</p>
           <p className="max-w-64 text-xs text-white/85">Outdoor wall advertising marketplace. Ad. Jo De Aapko Kamai.</p>

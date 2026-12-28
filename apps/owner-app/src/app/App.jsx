@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { MapPin, User } from 'lucide-react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { WEBSITE_CONTENT, toOwnerAppContent } from '@merawall/shared';
 import { AddWallPage } from '../features/add-wall/AddWallPage.jsx';
@@ -17,6 +18,14 @@ import { AppLayout, ContentProvider, LoginBanner, LoginScreen, NotificationsPage
 import { useNav } from './nav.js';
 
 const LOGIN_BANNERS = [<WelcomeBanner key="welcome" />, <LoginBanner key="blue" />, <OwnerLoginBanner key="purple" />];
+const SIGN_UP = {
+  title: 'Create Your Account',
+  text: 'Register your wall and follow every step.',
+  fields: [
+    { key: 'name', label: 'Your name', icon: User, autoComplete: 'name', max: 80 },
+    { key: 'city', label: 'City', icon: MapPin, autoComplete: 'address-level2', max: 60 },
+  ],
+};
 
 export function App() {
   const { pathname } = useLocation();
@@ -27,7 +36,7 @@ export function App() {
     <ContentProvider path="/content/owner-app" initial={toOwnerAppContent(WEBSITE_CONTENT)}>
       <div className="relative mx-auto min-h-dvh max-w-[480px] bg-cream shadow-card">
         <Routes>
-          <Route path="/login" element={<LoginScreen title="Welcome, Wall Owner!" text="Turn your empty wall into earning space." banners={LOGIN_BANNERS} />} />
+          {['/login', '/signup'].map((path) => <Route key={path} path={path} element={<LoginScreen title="Welcome, Wall Owner!" text="Turn your empty wall into earning space." signUp={SIGN_UP} banners={LOGIN_BANNERS} />} />)}
           <Route element={<SignedInOnly />}>
             <Route path="/walls/new" element={<AddWallPage />} />
             <Route element={<AppLayout ticker={false} />}>

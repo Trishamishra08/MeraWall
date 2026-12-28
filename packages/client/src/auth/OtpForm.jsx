@@ -3,7 +3,7 @@ import { LockKeyhole, Smartphone } from 'lucide-react';
 import { fieldErrors, requestOtpSchema, verifyOtpSchema } from '@merawall/shared';
 import { Button, TextInput } from '@merawall/ui';
 import { env } from '../config/env.js';
-import { api } from '../lib/api.js';
+import { api, setToken } from '../lib/api.js';
 import { useSession } from '../session.jsx';
 
 const digits = (value, max) => value.replace(/\D/g, '').slice(0, max);
@@ -11,11 +11,14 @@ const digits = (value, max) => value.replace(/\D/g, '').slice(0, max);
 /**
  * Mobile number, then OTP. `children(sent, mobile)` draws the heading. In demo mode `demoNote` explains which
  * numbers work, and `demoNumbers` ([{ label, mobile }]) fills one in. `large` (login screens of the apps): taller
- * fields with an icon in place of the label, and a gradient button.
+ * fields with an icon in place of the label, and a gradient button. `signUp` ([{ key, label, icon, autoComplete, max }]):
+ * profile fields to fill in first; they are saved once the number is confirmed. `below` shows under the first step.
  */
-export function OtpForm({ children, demoNote = 'Any valid 10-digit number opens with sample data.', demoNumbers = [], large = false }) {
+export function OtpForm({ children, demoNote = 'Any valid 10-digit number opens with sample data.', demoNumbers = [], large = false, signUp, below }) {
   const { signIn } = useSession();
   const [mobile, setMobile] = useState('');
+  const [profile, setProfile] = useState({});
+  const [missing, setMissing] = useState({});
   const [otp, setOtp] = useState('');
   const [sent, setSent] = useState(false);
   const [devOtp, setDevOtp] = useState('');
@@ -55,13 +58,27 @@ export function OtpForm({ children, demoNote = 'Any valid 10-digit number opens 
   });
 
   const confirmOtp = () => run(verifyOtpSchema, { mobile, otp }, async (body) => {
-    signIn(await api('~/auth/otp/verify', { method: 'POST', body }));
+    const session = await api('~/auth/otp/verify', { method: 'POST', body });
+    if (signUp) {
+      setToken(session.token);
+      const { user } = session;
+      // The account exists by now. If this fails, the person is signed in and can still fill in the profile there.
+      session.user = await api('~/profile', { method: 'PUT', body: { ...user, whatsapp: user.whatsapp || mobile, ...profile } }).catch(() => user);
+    }
+    signIn(session);
   });
+
+  /** Every profile field is required. */
+  function profileComplete() {
+    const found = Object.fromEntries((signUp ?? []).filter((f) => !profile[f.key]?.trim()).map((f) => [f.key, `${f.label} is required`]));
+    setMissing(found);
+    return Object.keys(found).length === 0;
+  }
 
   function submit(e) {
     e.preventDefault();
     if (sent) confirmOtp();
-    else sendOtp();
+    else if (profileComplete()) sendOtp();
   }
 
   const icon = (Icon) => large && <Icon size={19} className="shrink-0 text-brand" aria-hidden="true" />;
@@ -74,11 +91,17 @@ export function OtpForm({ children, demoNote = 'Any valid 10-digit number opens 
         {sent ? (
           <TextInput key="otp" label="OTP" prefix={icon(LockKeyhole)} autoFocus inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(e) => setOtp(digits(e.target.value, 6))} error={error} className={`text-center text-base tracking-[0.4em] ${tall}`} />
         ) : (
-          <TextInput key="mobile" label="Mobile number" prefix={large ? <span className="flex items-center gap-2.5">{icon(Smartphone)}+91</span> : '+91'} type="tel" autoComplete="tel-national" value={mobile} onChange={(e) => setMobile(digits(e.target.value, 10))} error={error} placeholder={large ? 'Mobile number' : '10-digit number'} className={tall} />
+          <>
+            {signUp?.map(({ key, label, icon: Icon, autoComplete, max }) => (
+              <TextInput key={key} label={label} placeholder={label} prefix={icon(Icon)} autoComplete={autoComplete} maxLength={max} value={profile[key] ?? ''} onChange={(e) => { setProfile({ ...profile, [key]: e.target.value }); setMissing({ ...missing, [key]: undefined }); }} error={missing[key]} className={tall} />
+            ))}
+            <TextInput key="mobile" label="Mobile number" prefix={large ? <span className="flex items-center gap-2.5">{icon(Smartphone)}+91</span> : '+91'} type="tel" autoComplete="tel-national" value={mobile} onChange={(e) => setMobile(digits(e.target.value, 10))} error={error} placeholder={large ? 'Mobile number' : '10-digit number'} className={tall} />
+          </>
         )}
         {sent && devOtp && <p className="rounded-xl bg-[#FEEDB9] px-3 py-2 text-xs text-[#6B4300]">{env.isDemo ? 'Demo mode' : 'Development mode'}. Your OTP is <strong>{devOtp}</strong></p>}
         <Button type="submit" className={large ? 'min-h-[50px] w-full bg-gradient-to-r from-brand-ticker via-brand to-brand-dark text-sm shadow-[0_8px_18px_-6px_rgba(111,36,29,0.55)]' : 'w-full'} loading={busy}>{sent ? 'Verify and continue' : 'Send OTP'}</Button>
       </form>
+      {!sent && below}
       {env.isDemo && !sent && (
         <div className="mt-4 text-center text-[11px] text-ink-soft">
           <p>Demo mode. {demoNote}</p>

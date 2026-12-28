@@ -2,3 +2,64 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Plain Poppins titles and a white page, in place of the serif titles and cream page of the apps. */
+body { background: #fff; }
+.font-heading { font-family: Poppins, system-ui, sans-serif; }
+
+/* Header height: moving strip 28px + menu 60px. Photos at the top of a page lie behind it. */
+:root { --header: 88px; }
+
+/* Home slider. Card 1 grows into the background, the others move one place to the left. */
+.slider { --card-w: 126px; --card-h: 150px; --gap: 12px; --card-x: 16px; --card-y: 76px; }
+@media (min-width: 768px) { .slider { --card-w: 164px; --card-h: 194px; --gap: 18px; --card-x: 40vw; --card-y: 92px; } }
+@media (min-width: 1024px) { .slider { --card-w: clamp(168px, 13.6vw, 236px); --card-h: clamp(198px, 16vw, 278px); --gap: 1.6vw; --card-x: 46vw; } }
+
+.slide {
+  position: absolute; overflow: hidden; left: 0; top: 0; width: 100%; height: 100%;
+  transition: left .65s cubic-bezier(.6, 0, .2, 1), top .65s cubic-bezier(.6, 0, .2, 1), width .65s cubic-bezier(.6, 0, .2, 1), height .65s cubic-bezier(.6, 0, .2, 1), border-radius .65s;
+}
+.slide-card {
+  left: calc(var(--card-x) + (var(--place) - 1) * (var(--card-w) + var(--gap)));
+  top: calc(100% - var(--card-y) - var(--card-h)); width: var(--card-w); height: var(--card-h);
+  border-radius: 12px; box-shadow: 0 10px 24px rgb(0 0 0 / .4); transition-delay: calc(var(--place) * 60ms);
+}
+.slide-still { transition: none; }
+
+/* --focus: where the subject of the photo is, from left to right, so that a card shows it whole. */
+.slide img { object-position: var(--focus) 50%; transition: object-position .65s cubic-bezier(.6, 0, .2, 1); }
+@media (min-width: 768px) { .slide:not(.slide-card) img { object-position: 50% var(--height); } }
+.slide-still img { transition: none; }
+
+@keyframes card-in { from { opacity: 0; transform: translateX(60px); } }
+/* The photo stays clear; only the part behind the words is darker. */
+.hero-shade { background: linear-gradient(180deg, rgb(0 0 0 / .62), rgb(0 0 0 / .42) 48%, transparent 66%, rgb(0 0 0 / .5)); }
+@media (min-width: 768px) { .hero-shade { background: linear-gradient(180deg, rgb(0 0 0 / .45), transparent 20%, transparent 66%, rgb(0 0 0 / .45)), linear-gradient(90deg, rgb(0 0 0 / .7), rgb(0 0 0 / .45) 34%, transparent 66%); } }
+
+@keyframes rise { from { transform: translateY(115%); } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(26px); } }
+@keyframes draw { from { transform: scaleX(0); } }
+@keyframes drift { to { transform: scale(1.08); } }
+.card-in { animation: card-in .5s ease-out backwards; }
+.fade-up { animation: fade-up .6s ease-out backwards; }
+.drift { animation: drift 8s ease-out forwards; }
+
+/* Titles: the words come up one by one (--i), then a line is drawn under them. The padding keeps letters like g whole. */
+.word { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .12em; margin-bottom: -.12em; }
+.word > span { display: inline-block; animation: rise .65s cubic-bezier(.2, .7, .2, 1) calc(var(--delay, 150ms) + var(--i) * 85ms) backwards; }
+.line { transform-origin: left; animation: draw .7s cubic-bezier(.2, .7, .2, 1) calc(var(--delay, 150ms) + 420ms) backwards; }
+.slider { --delay: 600ms; }
+.words-still .word > span, .words-still .line { animation: none; }
+
+/* Sections (Reveal.jsx) wait until they are scrolled into view; the parts of a list follow one another. */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal:not(.seen) { opacity: 0; }
+  .reveal:not(.seen) :is(.word > span, .line) { animation: none; }
+}
+.reveal { animation: none; }
+.seen { animation: fade-up .6s ease-out; }
+.seen.stagger { animation: none; }
+:is(.seen.stagger, .seen .stagger) > * { animation: fade-up .6s ease-out calc(150ms + var(--n, 0) * 90ms) backwards; }
+.stagger > :nth-child(4n + 2) { --n: 1; }
+.stagger > :nth-child(4n + 3) { --n: 2; }
+.stagger > :nth-child(4n + 4) { --n: 3; }

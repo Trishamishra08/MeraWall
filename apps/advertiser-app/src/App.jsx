@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
-import { CalendarCheck, Heart, Home, Search, User } from 'lucide-react';
+import { Building2, CalendarCheck, Heart, Home, MapPin, Search, User } from 'lucide-react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { WEBSITE_CONTENT, toAdvertiserAppContent } from '@merawall/shared';
-import { AppLayout, ContentProvider, LoginScreen, NotificationsPage, SignedInOnly, SupportPage } from '@merawall/client';
+import { AppLayout, ContentProvider, LoginBanner, LoginScreen, NotificationsPage, SignedInOnly, SupportPage } from '@merawall/client';
 import { BookPage } from './pages/BookPage.jsx';
+import { BrandBanner } from './pages/BrandBanner.jsx';
 import { BookingPage } from './pages/BookingPage.jsx';
 import { BookingsPage } from './pages/BookingsPage.jsx';
 import { HomePage } from './pages/HomePage.jsx';
@@ -11,6 +12,17 @@ import { InvoicePage } from './pages/InvoicePage.jsx';
 import { ProfilePage } from './pages/ProfilePage.jsx';
 import { WallPage } from './pages/WallPage.jsx';
 import { SavedPage, WallsPage } from './pages/WallsPage.jsx';
+
+const LOGIN_BANNERS = [<BrandBanner key="brand" />, <LoginBanner key="blue" />];
+const SIGN_UP = {
+  title: 'Create Your Account',
+  text: 'Find walls, ask for prices and book.',
+  fields: [
+    { key: 'company', label: 'Company or brand', icon: Building2, autoComplete: 'organization', max: 100 },
+    { key: 'name', label: 'Your name', icon: User, autoComplete: 'name', max: 80 },
+    { key: 'city', label: 'City', icon: MapPin, autoComplete: 'address-level2', max: 60 },
+  ],
+};
 
 export function App() {
   const { pathname } = useLocation();
@@ -26,7 +38,7 @@ export function App() {
     <ContentProvider path="/content/advertiser-app" initial={toAdvertiserAppContent(WEBSITE_CONTENT)}>
       <div className="relative mx-auto min-h-dvh max-w-[480px] bg-cream shadow-card">
         <Routes>
-          <Route path="/login" element={<LoginScreen title="Welcome, Advertiser!" text="Find the right wall for your brand." />} />
+          {['/login', '/signup'].map((path) => <Route key={path} path={path} element={<LoginScreen title="Welcome, Advertiser!" text="Find the right wall for your brand." signUp={SIGN_UP} banners={LOGIN_BANNERS} />} />)}
           <Route element={<SignedInOnly />}>
             <Route element={<AppLayout nav={nav} flat />}>
               <Route index element={<HomePage />} />

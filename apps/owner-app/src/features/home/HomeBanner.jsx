@@ -17,6 +17,6 @@ const EarnBanner = () => (
 
 export const HomeBanner = () => (
   <div className="mx-3 overflow-hidden rounded-2xl shadow-card">
-    <BannerSlider dots="bottom-0" dot="bg-brand" slides={[<EarnBanner key="earn" />, <WallBanner key="space" to="/walls/new" logo />]} />
+    <BannerSlider dots="bottom-0" dot="bg-brand" slides={[<EarnBanner key="earn" />, <WallBanner key="space" to="/walls/new" />]} />
   </div>
 );

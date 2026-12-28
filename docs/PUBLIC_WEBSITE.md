@@ -24,6 +24,10 @@ Each wall also has its own page, `/walls/<Wall ID>`, with a button to request it
 
 Text, banner, logo, FAQs and cities are changed in the Admin Panel under Website Content.
 
+## Design
+
+The style follows a reference video chosen by the client: full-screen photos behind the menu, plain titles and a slider whose next card grows into the background (`HeroSlider.jsx`). Its slides lead to the main pages. The first one shows the banner from Website Content (three lines, button and picture); the words of the others are in `HomePage.jsx`. The slider pauses under the mouse and for visitors who prefer less motion. Each slide has a `focus`, the place of its subject in the photo, so that its card shows it whole, and may have a `height`, the part of the photo to keep on wide screens (0% = top). The page is white and uses the full width of the screen. The title font, the shade behind the words and all animations are in `index.css`. Titles come up word by word (`Words.jsx`), and sections animate once when they are scrolled into view (`Reveal.jsx`); visitors who prefer less motion see them without movement.
+
 ## What the public can see
 
 Wall ID, type, size, facing, advertisement type, city, district, state and photos.

@@ -6,7 +6,7 @@ const ICONS = [Camera, MapPinned, BadgeCheck, FileSignature, IndianRupee];
 
 export function Steps() {
   return (
-    <ol className="grid gap-2.5 md:grid-cols-5 md:gap-4">
+    <ol className="stagger grid gap-2.5 md:grid-cols-5 md:gap-4">
       {HOW_IT_WORKS.map((s, i) => {
         const Icon = ICONS[i];
         return (

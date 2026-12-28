@@ -9,3 +9,5 @@ export const LINKS = [
   { to: '/contact', label: 'Contact Us' },
 ];
 
+/** Every page starts with a photo behind the header, except the page of one wall. */
+export const startsWithPhoto = (pathname) => !pathname.startsWith('/walls/');

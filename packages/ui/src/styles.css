@@ -15,6 +15,14 @@
 @keyframes logo-float { 0%, 100% { transform: translateY(3px) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
 .logo-float { animation: logo-float 3s ease-in-out infinite; }
 
+/* Messages that take turns at the top of an app's home page. */
+@keyframes greeting-turn { 0% { opacity: 0; transform: translateY(16px); } 10%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-16px); } }
+.greeting-turn { animation: greeting-turn 3.8s ease-in-out both; }
+
+/* The side menu of an app. */
+@keyframes menu-in { from { transform: translateX(-100%); } }
+.menu-in[open] { animation: menu-in .25s ease-out; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

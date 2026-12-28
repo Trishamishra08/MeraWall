@@ -2,7 +2,7 @@ import { Buildings, CalendarCheck, ChatsCircle, CheckCircle, ClockCountdown, Cur
 import { ArrowRight, CalendarDays, CircleHelp, Heart, Search, SlidersHorizontal, User } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BOOKING_STATUS as B } from '@merawall/shared';
-import { AppHeader, BookedWalls, Help, Highlights, News, Services, Steps, Testimonials, mediaUrl, useApi, useSession } from '@merawall/client';
+import { AppHeader, BookedWalls, Greeting, Help, Highlights, News, Services, Steps, Testimonials, mediaUrl, useApi, useSession } from '@merawall/client';
 import { Card, ErrorState, Spinner } from '@merawall/ui';
 import { BookingCard } from '../BookingCard.jsx';
 import { LocationButton, useCity } from '../location.jsx';
@@ -139,13 +139,18 @@ export function HomePage() {
   const elsewhere = city ? walls.data?.filter((w) => w.city !== city) ?? [] : [];
   const firstName = user.name?.trim().split(/\s+/)[0] || user.company || 'Advertiser';
   const cities = Object.entries(Object.groupBy(walls.data ?? [], (w) => w.city)).sort((a, b) => b[1].length - a[1].length).slice(0, 6);
+  const messages = [
+    { title: `Hello, ${firstName} 👋`, text: 'Find the right wall for your brand' },
+    ...(here.length > 0 ? [{ title: `${here.length} ${here.length === 1 ? 'Wall' : 'Walls'} Ready to Book 📍`, text: city ? `Free right now in ${city}` : 'Free right now in all cities' }] : []),
+    { title: 'Put Your Brand on the Road 📣', text: 'Choose a wall painting or a banner' },
+    { title: 'Know the Price First 💰', text: 'Ask for a price and pay only after you accept it' },
+  ];
   return (
     <>
       <AppHeader name={user.company || 'Advertiser'} links={MENU} action={{ to: '/saved', icon: Heart, label: 'Saved walls' }}><LocationButton city={city} onChange={setCity} walls={walls.data ?? []} /></AppHeader>
       <div className="space-y-5 px-4">
         <div>
-          <h1 className="truncate text-[17px] font-semibold leading-tight">Hello, {firstName} <span aria-hidden="true">👋</span></h1>
-          <p className="mb-2 mt-0.5 text-[11px] text-ink-soft">Find the right wall for your brand</p>
+          <Greeting messages={messages} />
           <WallSearch />
         </div>
         <HomeBanner />

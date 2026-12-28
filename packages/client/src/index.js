@@ -25,6 +25,8 @@ export { BookedWalls, Faqs, Help, Highlights, News, Services, Steps, Testimonial
 export { Invoice } from './mobile/Invoice.jsx';
 export { BannerSlider } from './mobile/BannerSlider.jsx';
 export { LoginBanner } from './mobile/LoginBanner.jsx';
+export { PhotoBanner } from './mobile/PhotoBanner.jsx';
+export { Greeting } from './mobile/Greeting.jsx';
 export { LoginScreen } from './mobile/LoginScreen.jsx';
 export { SignedInOnly } from './SignedInOnly.jsx';
 export { send, useAction, useForm } from './lib/forms.js';

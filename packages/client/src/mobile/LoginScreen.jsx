@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { OtpForm } from '../auth/OtpForm.jsx';
 import { Logo } from '../Logo.jsx';
 import { useSession } from '../session.jsx';
@@ -43,11 +43,16 @@ function Curve({ banner }) {
   );
 }
 
-/** Several `banners` become a slider. All need a 5:3 picture, like LoginBanner. */
-export function LoginScreen({ title, text, banners = STANDARD }) {
+/**
+ * Serves /login and /signup. Both use the OTP; signing up also asks for `signUp`: { title, text, fields }.
+ * Several `banners` become a slider. All need a 5:3 picture, like LoginBanner.
+ */
+export function LoginScreen({ title, text, signUp, banners = STANDARD }) {
   const { status } = useSession();
   const location = useLocation();
   const [banner, setBanner] = useState(0);
+  const joining = location.pathname === '/signup';
+  const heading = joining ? signUp : { title, text };
   if (status === 'signedIn') return <Navigate to={location.state?.from ?? '/'} replace />;
   return (
     <div className="flex min-h-dvh flex-col bg-white">
@@ -55,11 +60,20 @@ export function LoginScreen({ title, text, banners = STANDARD }) {
       <Curve banner={banner} />
       <main className="flex-1 px-6 pb-8 pt-[50px]">
         <div className="mx-auto max-w-sm">
-          <OtpForm large>
+          <OtpForm
+            large
+            signUp={joining ? signUp.fields : undefined}
+            below={(
+              <p className="mt-4 text-center text-[13px] text-ink-soft">
+                {joining ? 'Already have an account?' : 'New to Mera Wall?'}{' '}
+                <Link to={joining ? '/login' : '/signup'} replace state={location.state} className="inline-block px-1 py-1.5 font-semibold text-brand">{joining ? 'Login' : 'Sign up'}</Link>
+              </p>
+            )}
+          >
             {(sent, mobile) => (
               <>
-                <h1 className="text-center font-heading text-[22px] font-semibold text-brand-dark">{sent ? 'Enter the OTP' : title}</h1>
-                <p className="mb-5 mt-1 text-center text-xs text-ink-soft">{sent ? `We sent a 6-digit code to +91 ${mobile}.` : text}</p>
+                <h1 className="text-center font-heading text-[22px] font-semibold text-brand-dark">{sent ? 'Enter the OTP' : heading.title}</h1>
+                <p className="mb-5 mt-1 text-center text-xs text-ink-soft">{sent ? `We sent a 6-digit code to +91 ${mobile}.` : heading.text}</p>
               </>
             )}
           </OtpForm>

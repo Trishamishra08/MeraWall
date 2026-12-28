@@ -6,7 +6,7 @@ For people who own or manage a wall and want to earn from it. It is a mobile web
 
 | Screen | What the owner does |
 | --- | --- |
-| Sign in | Enters a mobile number and OTP. New numbers get an account automatically |
+| Login, Sign up | Enters a mobile number and OTP. New numbers get an account automatically; Sign up (`/signup`) also asks for the name and city and saves them in the profile |
 | Home | Sets their city, searches and filters walls, opens alerts; sees banner, shortcuts, wall counts, estimated rent, payments, the request in progress, registration by type, recent walls, how it works, what to keep ready, booked walls, services, cities, testimonials, news and FAQs |
 | My Walls | Filters by All, Under Review, Approved, Booked, Rejected, wall type and city; searches by ID, city, wall type, road or PIN |
 | Approved Walls | Opens approved walls directly from the bottom bar |

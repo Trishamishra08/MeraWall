@@ -3,7 +3,7 @@ import { ChevronDown, MapPin } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { fieldErrors, updateOwnerSchema } from '@merawall/shared';
 import { Button, Sheet, TextInput } from '@merawall/ui';
-import { BellLink, api, useSession } from '@merawall/client';
+import { BellLink, Greeting, api, useSession } from '@merawall/client';
 import { WallSearch } from '../walls/WallSearch.jsx';
 import { citiesOf, readFilter, toQuery } from '../walls/wallFilter.js';
 
@@ -63,6 +63,12 @@ export function HomeTop({ walls }) {
   const [open, setOpen] = useState(false);
   const state = walls?.find((w) => w.address.city === user.city)?.address.state ?? 'India';
   const firstName = user.name?.trim().split(/\s+/)[0] || 'Wall Owner';
+  const messages = [
+    { title: `Hello, ${firstName} 👋`, text: 'Turn your empty wall into monthly income' },
+    { title: 'Have Another Empty Wall? 🏠', text: 'Register a house, shop or building wall' },
+    ...(walls?.length ? [{ title: 'Follow Every Step 📍', text: `See where your ${walls.length === 1 ? 'wall is' : `${walls.length} walls are`} in My Walls` }] : []),
+    { title: 'Brands Need Your Wall 📣', text: 'We verify it, they advertise, you earn rent' },
+  ];
   return (
     <header className="px-3 pb-2.5 pt-[max(4px,env(safe-area-inset-top))]">
       <div className="flex items-center justify-between gap-3">
@@ -73,8 +79,7 @@ export function HomeTop({ walls }) {
         </button>
         <span className="-mr-2 shrink-0"><BellLink /></span>
       </div>
-      <h1 className="truncate text-[17px] font-semibold leading-tight">Hello, {firstName} <span aria-hidden="true">👋</span></h1>
-      <p className="mb-2 mt-0.5 text-[11px] text-ink-soft">Turn your empty wall into monthly income</p>
+      <Greeting messages={messages} />
       <WallSearch filter={NO_FILTER} walls={walls} onChange={(filter) => navigate(`/walls?${toQuery(filter)}`)} />
       {open && <CitySheet cities={citiesOf(walls)} onClose={() => setOpen(false)} />}
     </header>

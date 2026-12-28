@@ -84,7 +84,7 @@ try {
   if (!(await store.one('leads', { ownerId: owner.id, status: 'AVAILABLE' }))) for (const wall of WALLS) await addWall(ask, owner.id, wall);
   if (!(await store.one('advertisers', { mobile: ADVERTISER }))) {
     const { id } = await platform.signInAdvertiser(ADVERTISER);
-    await platform.advertiser(id, { method: 'PUT', path: '/profile', query: {}, body: { name: 'Neha Kapoor', company: 'Sample Tea Company', whatsapp: ADVERTISER, city: 'Jaipur', gstin: '' } });
+    await platform.advertiser(id, { method: 'PUT', path: '/profile', query: {}, body: { name: 'Neha Kapoor', company: 'Sanjh Tea Company', whatsapp: ADVERTISER, city: 'Jaipur', gstin: '' } });
   }
   console.log(`Sample data is ready. The OTP is shown on screen in development.
   Super Admin Panel  ${boss.mobile}
