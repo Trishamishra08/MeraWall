@@ -1,21 +1,23 @@
-import { BadgeCheck, CheckCircle2, ChevronRight, Clock, FileText, Headphones, IndianRupee, Layers, MapPin, Wallet } from 'lucide-react';
+import { CheckCircle, Clock, CurrencyInr, FileText, Headset, Path, Stack, Wallet } from '@phosphor-icons/react';
+import { ChevronRight, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { WALL_TYPES, formatRupees } from '@merawall/shared';
 import { Card, ErrorState, SectionHeading, Spinner, WhatsAppIcon } from '@merawall/ui';
-import { WallBanner, hoardingPhoto as hoarding, mediaUrl, useApi, useContent, whatsappLink } from '@merawall/client';
+import { BookedWalls, Help, News, Services, Testimonials, WallBanner, hoardingPhoto as hoarding, mediaUrl, useApi, useContent, whatsappLink } from '@merawall/client';
 import painting from '../../assets/banner-painting.webp';
 import building from '../../assets/type-building.jpg';
 import house from '../../assets/type-house.jpg';
 import shop from '../../assets/type-shop.jpg';
 import { LeadBadge } from '../walls/WallCard.jsx';
+import { Cities, HowItWorks, KeepReady, OpenRequest, Payments } from './HomeExtras.jsx';
 import { HomeTop } from './HomeTop.jsx';
 
 const SHORTCUTS = [
-  { to: '/walls', icon: Layers, label: 'My Walls' },
-  { to: '/earnings', icon: IndianRupee, label: 'Earnings' },
+  { to: '/walls', icon: Stack, label: 'My Walls' },
+  { to: '/earnings', icon: CurrencyInr, label: 'Earnings' },
   { to: '/requests', icon: FileText, label: 'Requests' },
-  { to: '/how-it-works', icon: BadgeCheck, label: 'How It Works' },
-  { to: '/support', icon: Headphones, label: 'Support' },
+  { to: '/how-it-works', icon: Path, label: 'How It Works' },
+  { to: '/support', icon: Headset, label: 'Support' },
 ];
 
 const OPTIONS = [
@@ -30,20 +32,20 @@ function Overview({ summary }) {
   const tiles = [
     { to: '/walls', icon: Wallet, label: 'Total Walls', value: summary.total },
     { to: '/walls?show=REVIEW', icon: Clock, label: 'Under Review', value: summary.underReview },
-    { to: '/walls?show=APPROVED', icon: CheckCircle2, label: 'Approved', value: summary.approved, tint: 'text-[#3F7A2A]' },
+    { to: '/walls?show=APPROVED', icon: CheckCircle, label: 'Approved', value: summary.approved, tint: 'text-[#3F7A2A]' },
   ];
   return (
     <>
       <div className="grid grid-cols-3 gap-2">
         {tiles.map(({ to, icon: Icon, label, value, tint = 'text-brand' }) => (
           <Card key={label} as={Link} to={to} className="flex items-center justify-center gap-2 px-1 py-2">
-            <Icon size={18} strokeWidth={1.8} className={tint} aria-hidden="true" />
+            <Icon size={22} weight="duotone" className={tint} aria-hidden="true" />
             <span><span className="block text-[15px] font-semibold leading-tight">{String(value).padStart(2, '0')}</span><span className="block text-[9.5px] leading-tight text-ink-soft">{label}</span></span>
           </Card>
         ))}
       </div>
       <Link to="/earnings" className="mt-2 flex items-center gap-2.5 rounded-xl border border-[#F0DDB8] bg-gradient-to-r from-[#FFF8EA] to-[#FCEBC8] px-3 py-2">
-        <span className="flex size-8 items-center justify-center rounded-full bg-[#F7D67E] text-[#6B4300]"><IndianRupee size={16} aria-hidden="true" /></span>
+        <span className="flex size-8 items-center justify-center rounded-full bg-[#F7D67E] text-[#6B4300]"><CurrencyInr size={18} weight="duotone" aria-hidden="true" /></span>
         <span className="flex-1 text-[11px] font-medium leading-tight">Estimated Monthly Rent<span className="block text-[9.5px] font-normal text-ink-soft">From your approved walls</span></span>
         <span className="text-[15px] font-semibold">{formatRupees(summary.estimatedMonthlyRent)}</span>
       </Link>
@@ -93,7 +95,7 @@ export function HomePage() {
         <Card as="nav" aria-label="Shortcuts" className="grid grid-cols-5 divide-x divide-dotted divide-[#D9C3AE] py-1.5">
           {SHORTCUTS.map(({ to, icon: Icon, label }) => (
             <Link key={to} to={to} className="flex min-h-11 flex-col items-center justify-center gap-1 text-center text-[9px] font-medium leading-tight">
-              <Icon size={19} strokeWidth={1.7} className="text-brand" aria-hidden="true" />{label}
+              <Icon size={23} weight="duotone" className="text-brand" aria-hidden="true" />{label}
             </Link>
           ))}
         </Card>
@@ -104,6 +106,8 @@ export function HomePage() {
           {summary.error && <ErrorState message={summary.error.message} onRetry={summary.reload} />}
           {summary.data && <Overview summary={summary.data} />}
         </section>
+        <Payments />
+        <OpenRequest walls={walls.data} />
 
         <section className="space-y-2">
           <SectionHeading>Register by Type</SectionHeading>
@@ -123,6 +127,14 @@ export function HomePage() {
             <div className="grid grid-cols-2 gap-2.5">{walls.data.slice(0, 4).map((w) => <MiniWall key={w.leadId} wall={w} />)}</div>
           </section>
         )}
+        <HowItWorks />
+        <KeepReady />
+        <BookedWalls Heading={SectionHeading} />
+        <Services Heading={SectionHeading} />
+        <Cities />
+        <Testimonials Heading={SectionHeading} />
+        <News Heading={SectionHeading} />
+        <Help Heading={SectionHeading} link={<Link to="/support" className="block py-1 text-center text-xs font-medium text-brand">All Questions →</Link>} text="Talk to the Mera Wall team about your walls, visits or payments." />
       </div>
       <FloatingWhatsApp />
     </>

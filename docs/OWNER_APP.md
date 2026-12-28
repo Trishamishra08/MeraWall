@@ -7,7 +7,7 @@ For people who own or manage a wall and want to earn from it. It is a mobile web
 | Screen | What the owner does |
 | --- | --- |
 | Sign in | Enters a mobile number and OTP. New numbers get an account automatically |
-| Home | Sets their city, searches and filters walls, opens alerts; sees banner, shortcuts, wall counts, estimated rent, registration by type and recent walls |
+| Home | Sets their city, searches and filters walls, opens alerts; sees banner, shortcuts, wall counts, estimated rent, payments, the request in progress, registration by type, recent walls, how it works, what to keep ready, booked walls, services, cities, testimonials, news and FAQs |
 | My Walls | Filters by All, Under Review, Approved, Booked, Rejected, wall type and city; searches by ID, city, wall type, road or PIN |
 | Approved Walls | Opens approved walls directly from the bottom bar |
 | Wall Details | Swipes through photos and video; sees size, rent, features and address; opens the map, calls support, shares a listed wall |
@@ -64,7 +64,8 @@ All paths start with `/api/v1`. Everything except sign-in and content needs an o
 | GET | `/owner/notifications` | List notifications |
 | POST | `/owner/notifications/read` | Mark all as read |
 | GET | `/owner/payments` | Payments and totals |
-| GET | `/content/owner-app` | Announcement bar, support numbers, FAQs |
+| GET | `/content/owner-app` | Announcement bar, support numbers, FAQs, services, cities, testimonials, news |
+| GET | `/public/walls?list=booked` | Booked walls on Home |
 
 ## Before launch
 

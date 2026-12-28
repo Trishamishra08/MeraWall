@@ -49,6 +49,7 @@ export const WEBSITE_CONTENT = {
   ],
 };
 
+const shared = (c) => ({ ticker: c.ticker, support: c.support, logo: c.logo, cities: c.cities, services: c.services, testimonials: c.testimonials, posts: c.posts });
 /** The Owner App shows part of the same content, so one edit reaches both. */
-export const toOwnerAppContent = (c) => ({ ticker: c.ticker, support: c.support, faqs: c.ownerFaqs, logo: c.logo, banner: c.banner, cities: c.cities });
-export const toAdvertiserAppContent = (c) => ({ ticker: c.ticker, support: c.support, faqs: c.advertiserFaqs, logo: c.logo, cities: c.cities });
+export const toOwnerAppContent = (c) => ({ ...shared(c), faqs: c.ownerFaqs, banner: c.banner });
+export const toAdvertiserAppContent = (c) => ({ ...shared(c), faqs: c.advertiserFaqs });

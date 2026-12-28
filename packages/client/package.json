@@ -11,6 +11,7 @@
     "@merawall/platform": "^1.0.0",
     "@merawall/shared": "^1.0.0",
     "@merawall/ui": "^1.0.0",
+    "@phosphor-icons/react": "^2.1.10",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-router-dom": "^7.18.8"

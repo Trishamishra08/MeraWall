@@ -1,7 +1,8 @@
-import { ChevronDown, Phone } from 'lucide-react';
+import { Phone } from 'lucide-react';
 import { Card, SectionHeading, WhatsAppIcon, buttonClass } from '@merawall/ui';
 import { useContent } from '../content.jsx';
 import { whatsappLink } from '../lib/format.js';
+import { Faqs } from './HomeSections.jsx';
 import { PageHeader } from './PageHeader.jsx';
 
 export function SupportPage({ text }) {
@@ -18,12 +19,7 @@ export function SupportPage({ text }) {
         {faqs.length > 0 && (
           <section className="space-y-3">
             <SectionHeading>FAQs</SectionHeading>
-            {faqs.map((f) => (
-              <Card as="details" key={f.q} className="group px-4">
-                <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 py-3 text-[13px] font-semibold">{f.q}<ChevronDown size={18} className="shrink-0 text-brand group-open:rotate-180" aria-hidden="true" /></summary>
-                <p className="pb-4 text-xs text-ink-soft">{f.a}</p>
-              </Card>
-            ))}
+            <Faqs items={faqs} />
           </section>
         )}
       </div>

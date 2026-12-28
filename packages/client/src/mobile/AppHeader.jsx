@@ -7,8 +7,8 @@ import { BellLink } from './BellLink.jsx';
 
 const iconButton = 'relative flex size-9 items-center justify-center rounded-full';
 
-/** Home header of an app. `links`: the side menu, [{ to, icon, label }]. `action`: the button beside the bell, { to, icon, label }. */
-export function AppHeader({ name, links, action: { to: actionTo, icon: ActionIcon, label: actionLabel } }) {
+/** Home header of an app. `links`: the side menu, [{ to, icon, label }]. `action`: the button beside the bell, { to, icon, label }. `children` takes the place of the logo. */
+export function AppHeader({ name, links, action: { to: actionTo, icon: ActionIcon, label: actionLabel }, children }) {
   const { user, signOut } = useSession();
   const menu = useRef(null);
   // The native dialog handles focus and Escape; close it if the screen changes.
@@ -17,7 +17,7 @@ export function AppHeader({ name, links, action: { to: actionTo, icon: ActionIco
   return (
     <header className="flex items-center justify-between px-2 py-1">
       <button type="button" className={iconButton} aria-label="Open menu" onClick={() => menu.current.showModal()}><Menu size={21} /></button>
-      <Logo width="76" height="38" className="ml-9 w-[76px]" />
+      {children ? <div className="min-w-0 flex-1 px-1">{children}</div> : <Logo width="76" height="38" className="ml-9 w-[76px]" />}
       <div className="flex">
         <Link to={actionTo} className={iconButton} aria-label={actionLabel}><ActionIcon size={19} /></Link>
         <BellLink />

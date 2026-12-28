@@ -21,6 +21,7 @@ export { Ticker } from './mobile/Ticker.jsx';
 export { Tracking } from './mobile/Tracking.jsx';
 export { AppHeader } from './mobile/AppHeader.jsx';
 export { AppLayout } from './mobile/AppLayout.jsx';
+export { BookedWalls, Faqs, Help, Highlights, News, Services, Steps, Testimonials } from './mobile/HomeSections.jsx';
 export { Invoice } from './mobile/Invoice.jsx';
 export { BannerSlider } from './mobile/BannerSlider.jsx';
 export { LoginBanner } from './mobile/LoginBanner.jsx';

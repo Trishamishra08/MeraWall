@@ -5,7 +5,7 @@ For businesses and brands that want to advertise on walls. Open it at `/advertis
 | Screen | What the advertiser does |
 | --- | --- |
 | Sign in | Mobile number and OTP. New numbers get an account automatically |
-| Home | Searches, picks a kind of wall, sees available walls, a price waiting for an answer, campaigns, walls by city |
+| Home | Chooses a city at the top and sees its walls first; searches, picks a kind of wall; sees a price waiting for an answer, campaigns, walls by city and road, booking steps, booked walls, services, testimonials, news, FAQs |
 | Find Walls | Searches and filters by city, type, advertisement, facing and size |
 | Wall | Sees photos and details, saves the wall, requests its price |
 | Request Price | Chooses banner or painting, start date and months |
