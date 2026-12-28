@@ -3,13 +3,14 @@ import { ChevronRight, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { WALL_TYPES, formatRupees } from '@merawall/shared';
 import { Card, ErrorState, SectionHeading, Spinner, WhatsAppIcon } from '@merawall/ui';
-import { BookedWalls, Help, News, Services, Testimonials, WallBanner, hoardingPhoto as hoarding, mediaUrl, useApi, useContent, whatsappLink } from '@merawall/client';
+import { BookedWalls, Help, News, Services, Testimonials, hoardingPhoto as hoarding, mediaUrl, useApi, useContent, whatsappLink } from '@merawall/client';
 import painting from '../../assets/banner-painting.webp';
 import building from '../../assets/type-building.jpg';
 import house from '../../assets/type-house.jpg';
 import shop from '../../assets/type-shop.jpg';
 import { LeadBadge } from '../walls/WallCard.jsx';
 import { Cities, HowItWorks, KeepReady, OpenRequest, Payments } from './HomeExtras.jsx';
+import { HomeBanner } from './HomeBanner.jsx';
 import { HomeTop } from './HomeTop.jsx';
 
 const SHORTCUTS = [
@@ -90,7 +91,7 @@ export function HomePage() {
   return (
     <>
       <HomeTop walls={walls.data} />
-      <div className="mx-3 overflow-hidden rounded-2xl shadow-card"><WallBanner to="/walls/new" /></div>
+      <HomeBanner />
       <div className="space-y-4 px-3 pt-2.5">
         <Card as="nav" aria-label="Shortcuts" className="grid grid-cols-5 divide-x divide-dotted divide-[#D9C3AE] py-1.5">
           {SHORTCUTS.map(({ to, icon: Icon, label }) => (
