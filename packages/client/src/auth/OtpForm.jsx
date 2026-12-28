@@ -82,12 +82,12 @@ export function OtpForm({ children, demoNote = 'Any valid 10-digit number opens 
   }
 
   const icon = (Icon) => large && <Icon size={19} className="shrink-0 text-brand" aria-hidden="true" />;
-  const tall = large ? 'min-h-[50px]' : '';
+  const tall = large ? (signUp && !sent ? 'min-h-[42px] !py-1' : 'min-h-[50px]') : '';
 
   return (
     <div>
       {children(sent, mobile)}
-      <form onSubmit={submit} noValidate className={`space-y-4 ${large ? '[&_label]:sr-only' : ''}`}>
+      <form onSubmit={submit} noValidate className={`${signUp && !sent ? 'space-y-3' : 'space-y-4'} ${large ? '[&_label]:sr-only' : ''}`}>
         {sent ? (
           <TextInput key="otp" label="OTP" prefix={icon(LockKeyhole)} autoFocus inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(e) => setOtp(digits(e.target.value, 6))} error={error} className={`text-center text-base tracking-[0.4em] ${tall}`} />
         ) : (
@@ -95,11 +95,11 @@ export function OtpForm({ children, demoNote = 'Any valid 10-digit number opens 
             {signUp?.map(({ key, label, icon: Icon, autoComplete, max }) => (
               <TextInput key={key} label={label} placeholder={label} prefix={icon(Icon)} autoComplete={autoComplete} maxLength={max} value={profile[key] ?? ''} onChange={(e) => { setProfile({ ...profile, [key]: e.target.value }); setMissing({ ...missing, [key]: undefined }); }} error={missing[key]} className={tall} />
             ))}
-            <TextInput key="mobile" label="Mobile number" prefix={large ? <span className="flex items-center gap-2.5">{icon(Smartphone)}+91</span> : '+91'} type="tel" autoComplete="tel-national" value={mobile} onChange={(e) => setMobile(digits(e.target.value, 10))} error={error} placeholder={large ? 'Mobile number' : '10-digit number'} className={tall} />
+            <TextInput key="mobile" label="Mobile number" prefix={large ? <span className="flex items-center gap-2.5">{icon(Smartphone)}+91</span> : '+91'} type="tel" autoComplete="tel-national" value={mobile} onChange={(e) => setMobile(e.target.value)} error={error} placeholder={large ? 'Mobile number' : '10-digit number'} className={tall} />
           </>
         )}
         {sent && devOtp && <p className="rounded-xl bg-[#FEEDB9] px-3 py-2 text-xs text-[#6B4300]">{env.isDemo ? 'Demo mode' : 'Development mode'}. Your OTP is <strong>{devOtp}</strong></p>}
-        <Button type="submit" className={large ? 'min-h-[50px] w-full bg-gradient-to-r from-brand-ticker via-brand to-brand-dark text-sm shadow-[0_8px_18px_-6px_rgba(111,36,29,0.55)]' : 'w-full'} loading={busy}>{sent ? 'Verify and continue' : 'Send OTP'}</Button>
+        <Button type="submit" className={large ? `${signUp && !sent ? 'min-h-[44px]' : 'min-h-[50px]'} w-full bg-gradient-to-r from-brand-ticker via-brand to-brand-dark text-sm shadow-[0_8px_18px_-6px_rgba(111,36,29,0.55)]` : 'w-full'} loading={busy}>{sent ? 'Verify and continue' : 'Send OTP'}</Button>
       </form>
       {!sent && below}
       {env.isDemo && !sent && (

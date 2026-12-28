@@ -13,7 +13,19 @@ export function Field({ label, error, hint, children }) {
   );
 }
 
+/** Ten digits of an Indian mobile number: typing, pasting and autofill may bring a leading 0, +91 or spaces. */
+export function mobileDigits(value) {
+  const digits = value.replace(/\D/g, '').replace(/^0+/, '');
+  return (digits.length > 10 ? digits.replace(/^91/, '').replace(/^0+/, '') : digits).slice(0, 10);
+}
+
+/** `type="tel"` or the prefix "+91" makes it a mobile number field. */
 export function TextInput({ label, error, hint, prefix, multiline, className = '', ...rest }) {
+  if (rest.type === 'tel' || prefix === '+91') {
+    const { onChange } = rest;
+    // No maxLength: it would cut the end of a pasted number before the 0 or +91 is removed.
+    rest = { ...rest, type: 'tel', maxLength: undefined, onChange: (e) => { e.target.value = mobileDigits(e.target.value); onChange?.(e); } };
+  }
   const Tag = multiline ? 'textarea' : 'input';
   return (
     <Field label={label} error={error} hint={hint}>

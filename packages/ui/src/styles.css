@@ -5,6 +5,9 @@
   :focus-visible { @apply outline outline-2 outline-offset-2 outline-brand; }
 }
 
+/* The browser paints filled-in fields blue; keep them white like the others. */
+input:-webkit-autofill, input:-webkit-autofill:focus { -webkit-box-shadow: inset 0 0 0 100px #fff; -webkit-text-fill-color: #1f1a17; }
+
 @layer utilities {
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
