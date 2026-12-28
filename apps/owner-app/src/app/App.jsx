@@ -5,14 +5,17 @@ import { AddWallPage } from '../features/add-wall/AddWallPage.jsx';
 import { InvoicePage } from '../features/earnings/InvoicePage.jsx';
 import { HowItWorksPage } from '../features/support/HowItWorksPage.jsx';
 import { EarningsPage } from '../features/earnings/EarningsPage.jsx';
+import { OwnerLoginBanner } from '../features/login/OwnerLoginBanner.jsx';
 import { HomePage } from '../features/home/HomePage.jsx';
 import { ProfilePage } from '../features/profile/ProfilePage.jsx';
 import { RequestsPage } from '../features/requests/RequestsPage.jsx';
 import { MyWallsPage } from '../features/walls/MyWallsPage.jsx';
 import { WallDetailsPage } from '../features/walls/WallDetailsPage.jsx';
 import { WallTrackingPage } from '../features/walls/WallTrackingPage.jsx';
-import { AppLayout, ContentProvider, LoginScreen, NotificationsPage, SignedInOnly, SupportPage } from '@merawall/client';
+import { AppLayout, ContentProvider, LoginBanner, LoginScreen, NotificationsPage, SignedInOnly, SupportPage } from '@merawall/client';
 import { useNav } from './nav.js';
+
+const LOGIN_BANNERS = [<LoginBanner key="blue" />, <OwnerLoginBanner key="purple" />];
 
 export function App() {
   const { pathname } = useLocation();
@@ -23,7 +26,7 @@ export function App() {
     <ContentProvider path="/content/owner-app" initial={toOwnerAppContent(WEBSITE_CONTENT)}>
       <div className="relative mx-auto min-h-dvh max-w-[480px] bg-cream shadow-card">
         <Routes>
-          <Route path="/login" element={<LoginScreen title="Welcome, Wall Owner!" text="Turn your empty wall into earning space." />} />
+          <Route path="/login" element={<LoginScreen title="Welcome, Wall Owner!" text="Turn your empty wall into earning space." banners={LOGIN_BANNERS} />} />
           <Route element={<SignedInOnly />}>
             <Route path="/walls/new" element={<AddWallPage />} />
             <Route element={<AppLayout ticker={false} />}>
