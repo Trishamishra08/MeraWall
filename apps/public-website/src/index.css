@@ -10,13 +10,24 @@ body { background: #fff; }
 /* Header height: moving strip 28px + menu 60px. Photos at the top of a page lie behind it. */
 :root { --header: 88px; }
 
-/* Home slider. Card 1 grows into the background, the others move one place to the left. */
-.slider { --card-w: 126px; --card-h: 150px; --gap: 12px; --card-x: 16px; --card-y: 76px; }
-@media (min-width: 768px) { .slider { --card-w: 164px; --card-h: 194px; --gap: 18px; --card-x: 40vw; --card-y: 92px; } }
-@media (min-width: 1024px) { .slider { --card-w: clamp(168px, 13.6vw, 236px); --card-h: clamp(198px, 16vw, 278px); --gap: 1.6vw; --card-x: 46vw; } }
+/* The logo in its own colours on a photo: a thin white edge keeps the blue letters readable. */
+.logo-on-photo { filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff) drop-shadow(0 1px 3px rgb(0 0 0 / .45)); }
+
+/*
+ * Home slider. Card 1 grows into the large photo, the others move one place to the left. All four cards fit on the screen.
+ * Phones: a compact banner of the height --photo with only the title and an arrow on it, and the cards right below it (--below).
+ */
+.slider {
+  container-type: inline-size; --delay: 200ms;
+  --below: 168px; --photo: clamp(300px, 100svh - var(--below), 88px + 80cqw);
+  --card-x: 16px; --gap: 8px; --card-w: calc((100cqw - 2 * var(--card-x) - 3 * var(--gap)) / 4); --card-h: 92px; --card-y: 64px;
+}
+@media (min-width: 768px) {
+  .slider { --delay: 400ms; --photo: 100%; --card-x: 43cqw; --gap: 1.3cqw; --card-w: calc((55cqw - 3 * var(--gap)) / 4); --card-h: max(150px, 15.5cqw); --card-y: 92px; }
+}
 
 .slide {
-  position: absolute; overflow: hidden; left: 0; top: 0; width: 100%; height: 100%;
+  background: #1c1614; position: absolute; overflow: hidden; left: 0; top: 0; width: 100%; height: var(--photo);
   transition: left .65s cubic-bezier(.6, 0, .2, 1), top .65s cubic-bezier(.6, 0, .2, 1), width .65s cubic-bezier(.6, 0, .2, 1), height .65s cubic-bezier(.6, 0, .2, 1), border-radius .65s;
 }
 .slide-card {
@@ -33,14 +44,14 @@ body { background: #fff; }
 
 @keyframes card-in { from { opacity: 0; transform: translateX(60px); } }
 /* The photo stays clear; only the part behind the words is darker. */
-.hero-shade { background: linear-gradient(180deg, rgb(0 0 0 / .62), rgb(0 0 0 / .42) 48%, transparent 66%, rgb(0 0 0 / .5)); }
+.hero-shade { background: linear-gradient(0deg, rgb(0 0 0 / .85), rgb(0 0 0 / .55) 90px, transparent 210px), linear-gradient(180deg, rgb(0 0 0 / .6), transparent 130px); }
 @media (min-width: 768px) { .hero-shade { background: linear-gradient(180deg, rgb(0 0 0 / .45), transparent 20%, transparent 66%, rgb(0 0 0 / .45)), linear-gradient(90deg, rgb(0 0 0 / .7), rgb(0 0 0 / .45) 34%, transparent 66%); } }
 
 @keyframes rise { from { transform: translateY(115%); } }
 @keyframes fade-up { from { opacity: 0; transform: translateY(26px); } }
 @keyframes draw { from { transform: scaleX(0); } }
 @keyframes drift { to { transform: scale(1.08); } }
-.card-in { animation: card-in .5s ease-out backwards; }
+.card-in { animation: card-in .35s ease-out backwards; }
 .fade-up { animation: fade-up .6s ease-out backwards; }
 .drift { animation: drift 8s ease-out forwards; }
 
@@ -48,7 +59,6 @@ body { background: #fff; }
 .word { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .12em; margin-bottom: -.12em; }
 .word > span { display: inline-block; animation: rise .65s cubic-bezier(.2, .7, .2, 1) calc(var(--delay, 150ms) + var(--i) * 85ms) backwards; }
 .line { transform-origin: left; animation: draw .7s cubic-bezier(.2, .7, .2, 1) calc(var(--delay, 150ms) + 420ms) backwards; }
-.slider { --delay: 600ms; }
 .words-still .word > span, .words-still .line { animation: none; }
 
 /* Sections (Reveal.jsx) wait until they are scrolled into view; the parts of a list follow one another. */
