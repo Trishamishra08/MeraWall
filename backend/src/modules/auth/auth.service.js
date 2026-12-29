@@ -18,6 +18,7 @@ const hash = (key, otp) => crypto.createHmac('sha256', env.jwtSecret).update(`${
 const keyFor = (mobile, audience) => `${audience}:${mobile}`;
 
 export async function requestOtp(mobile, audience) {
+  sms.check(mobile);
   const key = keyFor(mobile, audience);
   const now = Date.now();
   const existing = await Otp.findOne({ key });

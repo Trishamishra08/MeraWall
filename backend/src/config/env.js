@@ -16,8 +16,9 @@ export const env = Object.freeze({
   port: Number(e.PORT || 4000),
   mongoUri: e.MONGODB_URI || 'mongodb://127.0.0.1:27018/merawall',
   jwtSecret: e.JWT_SECRET ?? '',
-  corsOrigins: (e.CORS_ORIGINS || 'http://localhost:5180').split(',').map((s) => s.trim()).filter(Boolean),
+  corsOrigins: (e.CORS_ORIGINS || 'http://localhost:5180').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean),
   otpDriver: e.OTP_DRIVER || 'console',
+  otpTestNumbers: (e.OTP_TEST_NUMBERS || '').split(',').map((s) => s.trim()).filter(Boolean),
   storageDriver: e.STORAGE_DRIVER || 'local',
   cloudinaryUrl: e.CLOUDINARY_URL ?? '',
   uploadDir: e.UPLOAD_DIR || path.join(root, 'uploads'),
@@ -34,11 +35,14 @@ if (/<[^>]*>/.test(env.mongoUri)) problems.push('MONGODB_URI still has a placeho
 if (env.storageDriver === 'cloudinary' && !/^cloudinary:\/\/\d+:[\w-]+@[\w-]+$/.test(env.cloudinaryUrl)) {
   problems.push('CLOUDINARY_URL must look like cloudinary://API_KEY:API_SECRET@CLOUD_NAME, without < and >');
 }
+if (env.otpDriver === 'test' && !(env.otpTestNumbers.length && env.otpTestNumbers.every((n) => /^[6-9]\d{9}$/.test(n)))) {
+  problems.push('OTP_DRIVER=test needs OTP_TEST_NUMBERS: 10-digit mobile numbers with commas between them');
+}
 if (isProduction) {
   if (!e.MONGODB_URI) problems.push('MONGODB_URI is required in production');
   if (!e.CORS_ORIGINS) problems.push('CORS_ORIGINS is required in production');
   if (env.corsOrigins.includes('*')) problems.push('CORS_ORIGINS must name each website, not *');
-  if (env.otpDriver === 'console') problems.push('OTP_DRIVER=console is not allowed in production: configure an SMS provider');
+  if (env.otpDriver === 'console') problems.push('OTP_DRIVER=console is not allowed in production: configure an SMS provider, or use OTP_DRIVER=test for a trial');
 }
 if (problems.length) {
   console.error(`The backend cannot start. Please fix backend/.env (see backend/.env.example):\n- ${problems.join('\n- ')}`);

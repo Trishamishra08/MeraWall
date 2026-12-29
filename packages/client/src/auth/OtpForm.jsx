@@ -97,7 +97,7 @@ export function OtpForm({ children, large = false, signUp, below }) {
             <TextInput key="mobile" label="Mobile number" prefix={large ? <span className="flex items-center gap-2.5">{icon(Smartphone)}+91</span> : '+91'} type="tel" autoComplete="tel-national" value={mobile} onChange={(e) => setMobile(e.target.value)} error={error} placeholder={large ? 'Mobile number' : '10-digit number'} className={tall} />
           </>
         )}
-        {sent && devOtp && <p className="rounded-xl bg-[#FEEDB9] px-3 py-2 text-xs text-[#6B4300]">{env.isDemo ? 'Demo mode' : 'Development mode'}. Your OTP is <strong>{devOtp}</strong></p>}
+        {sent && devOtp && <p className="rounded-xl bg-[#FEEDB9] px-3 py-2 text-xs text-[#6B4300]">{env.isDemo ? 'Demo mode' : 'Test mode'}. Your OTP is <strong>{devOtp}</strong></p>}
         <Button type="submit" className={large ? `${signUp && !sent ? 'min-h-[44px]' : 'min-h-[50px]'} w-full bg-gradient-to-r from-brand-ticker via-brand to-brand-dark text-sm shadow-[0_8px_18px_-6px_rgba(111,36,29,0.55)]` : 'w-full'} loading={busy}>{sent ? 'Verify and continue' : 'Send OTP'}</Button>
       </form>
       {!sent && below}

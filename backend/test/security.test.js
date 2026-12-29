@@ -198,11 +198,19 @@ test('the backend refuses to start with unsafe settings and never prints them', 
   const live = { ...good, NODE_ENV: 'production', CORS_ORIGINS: 'https://example.com' };
   await Promise.all([
     [{ ...good, JWT_SECRET: '' }, /JWT_SECRET/], [{ ...good, JWT_SECRET: 'short' }, /JWT_SECRET/], [{ ...good, MONGODB_URI: 'mongodb+srv://u:<db_password>@c.mongodb.net' }, /placeholder/],
-    [live, /OTP_DRIVER/], [{ ...live, CORS_ORIGINS: '*' }, /CORS_ORIGINS/],
+    [live, /OTP_DRIVER/], [{ ...live, OTP_DRIVER: 'test' }, /OTP_TEST_NUMBERS/], [{ ...live, OTP_DRIVER: 'test', OTP_TEST_NUMBERS: '9876543210,12' }, /OTP_TEST_NUMBERS/], [{ ...live, CORS_ORIGINS: '*' }, /CORS_ORIGINS/],
   ].map(async ([over, message]) => {
     const res = await start(over);
     assert.equal(res.status, 1);
     assert.match(res.stderr, message);
     assert.doesNotMatch(res.stderr, /s3cretpw/);
   }));
+  assert.equal((await start({ ...live, OTP_DRIVER: 'test', OTP_TEST_NUMBERS: '9876543210, 9000000201' })).status, 0);
+});
+
+test('the trial mode for OTPs works only for listed numbers', async () => {
+  const code = `const { sms } = await import(${JSON.stringify(new URL('../src/integrations/sms.js', import.meta.url).href)});
+    sms.check('9876543210'); try { sms.check('9876543211'); } catch (err) { console.log(err.status, err.message); }`;
+  const out = await new Promise((done) => execFile(process.execPath, ['--input-type=module', '-e', code], { env: { ...process.env, OTP_DRIVER: 'test', OTP_TEST_NUMBERS: '9876543210' } }, (err, stdout, stderr) => done(stdout + stderr)));
+  assert.match(out, /^400 SMS is not connected yet/);
 });
