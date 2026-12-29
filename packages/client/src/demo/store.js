@@ -53,7 +53,7 @@ export async function thumbnail(blob) {
 }
 
 const read = (doc, path) => path.split('.').reduce((v, k) => v?.[k], doc);
-const TESTS = { $in: (v, list) => list.includes(v), $ne: (v, x) => v !== x, $gte: (v, x) => v >= x, $lte: (v, x) => v <= x };
+const TESTS = { $in: (v, list) => list.includes(v), $nin: (v, list) => !list.includes(v), $ne: (v, x) => v !== x, $gte: (v, x) => v >= x, $lte: (v, x) => v <= x };
 /** The few MongoDB filters the platform rules use. */
 const matches = (doc, filter) => Object.entries(filter).every(([path, want]) => {
   if (path === '$and') return want.every((f) => matches(doc, f));

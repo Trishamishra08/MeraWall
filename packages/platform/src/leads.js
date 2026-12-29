@@ -1,8 +1,8 @@
 import {
   LEAD_STATUS as S, LEAD_STATUS_META, PERMISSION as P, PHOTO_SLOTS, STATUS_PERMISSION, agreementSchema, buildTimeline, can, canTransition,
-  editLeadSchema, leadMessage, monthlyRent, photoSchema, reasonSchema, remarkSchema, visitSchema,
+  editLeadSchema, leadMessage, leadSearchSchema, monthlyRent, photoSchema, reasonSchema, remarkSchema, visitSchema,
 } from '@merawall/shared';
-import { leadScope, monthLabel, parse, refuse } from './core.js';
+import { leadScope, monthLabel, parse, refuse, searchFilter } from './core.js';
 
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 export const branchFor = (branches, address) =>
@@ -55,6 +55,23 @@ export async function leadSubmitted(ctx, leadId) {
   return updated;
 }
 
+/** Start or last moment of a day in India. */
+const dayStart = (day) => new Date(`${day}T00:00:00.000+05:30`).toISOString();
+const dayEnd = (day) => new Date(`${day}T23:59:59.999+05:30`).toISOString();
+
+/** Search and filters of the lead list. The person's own scope is a separate condition, so no filter can widen it. */
+function leadFilter({ q, status, city, district, from, to, assignedTo, branchId, published, duplicate }, actor) {
+  const dates = { ...(from && { $gte: dayStart(from) }), ...(to && { $lte: dayEnd(to) }) };
+  return {
+    $and: [leadScope(actor), {
+      ...(status && { status: { $in: status } }), ...(city && { 'address.city': city }), ...(district && { 'address.district': district }),
+      ...(Object.keys(dates).length && { createdAt: dates }), ...(branchId && { branchId }),
+      ...(assignedTo && { assignedTo: assignedTo === 'none' ? '' : assignedTo }),
+      ...(published !== undefined && { published: published ? { $ne: false } : false }), ...(duplicate && { duplicateOf: { $nin: ['', null] } }),
+    }, searchFilter(q, ['leadId', 'contact.name', 'contact.mobile', 'address.city', 'address.district', 'address.pincode'])],
+  };
+}
+
 export function leadRoutes(ctx) {
   const { store } = ctx;
   const photo = (m) => ({ slot: m.slot, kind: m.kind, url: store.mediaUrl(m.key) });
@@ -92,7 +109,13 @@ export function leadRoutes(ctx) {
   };
 
   return [
-    ['GET', '/leads', P.LEAD_READ, async ({ actor }) => {
+    // With ?page= the answer is one page after search and filters. Without it, the whole list, as the panels use it.
+    ['GET', '/leads', P.LEAD_READ, async ({ actor, query }) => {
+      if (query.page !== undefined) {
+        const { page, limit, ...search } = parse(leadSearchSchema, query);
+        const [{ items, total }, names] = await Promise.all([store.page('leads', leadFilter(search, actor), { skip: (page - 1) * limit, limit }), ctx.names()]);
+        return { items: items.map((l) => row(l, names)), page, limit, total, hasMore: page * limit < total };
+      }
       const [leads, names] = await Promise.all([store.find('leads', leadScope(actor)), ctx.names()]);
       return leads.map((l) => row(l, names));
     }],

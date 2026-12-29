@@ -1,25 +1,22 @@
 import { LEAD_STATUS as S, WALL_TYPES, advertiserProfileSchema, isListed, publicWallFields, wallSearchSchema } from '@merawall/shared';
 import { closeAdvertiser } from './account.js';
-import { parse, refuse } from './core.js';
+import { parse, refuse, searchFilter } from './core.js';
 
 export const advertiserView = (a) => ({
   id: a.advertiserId, mobile: a.mobile, name: a.name, company: a.company, whatsapp: a.whatsapp || a.mobile, city: a.city, gstin: a.gstin ?? '', createdAt: a.createdAt,
 });
 
 const LISTED = { status: S.AVAILABLE, published: { $ne: false } };
-const literal = (word) => new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
 
-/** Search and filters of the wall list, as a store filter. Every word must be found somewhere. */
+/** Search and filters of the wall list, as a store filter. */
 function wallFilter({ q, city, wallType, adMedium, facing, minArea, maxArea, saved }, actor) {
   const area = { ...(minArea !== undefined && { $gte: minArea }), ...(maxArea !== undefined && { $lte: maxArea }) };
   const typesNamed = (word) => Object.keys(WALL_TYPES).filter((t) => WALL_TYPES[t].toLowerCase().includes(word.toLowerCase()));
-  const words = (q ?? '').split(/\s+/).filter(Boolean).map((word) => ({
-    $or: [...['leadId', 'address.city', 'address.district', 'address.state'].map((field) => ({ [field]: literal(word) })), { wallType: { $in: typesNamed(word) } }],
-  }));
   return {
     ...LISTED, ...(city && { 'address.city': city }), ...(wallType && { wallType }), ...(facing && { facing }),
     ...(adMedium && { adMedium: { $in: [adMedium, 'BOTH'] } }), ...(Object.keys(area).length && { 'size.areaSqFt': area }),
-    ...(saved && { leadId: { $in: actor.saved ?? [] } }), ...(words.length && { $and: words }),
+    ...(saved && { leadId: { $in: actor.saved ?? [] } }),
+    ...searchFilter(q, ['leadId', 'address.city', 'address.district', 'address.state'], (word) => [{ wallType: { $in: typesNamed(word) } }]),
   };
 }
 

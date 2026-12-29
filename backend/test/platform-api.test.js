@@ -309,6 +309,27 @@ test('wall list: pages, filters, search and cities', async () => {
   assert.deepEqual(await ok('/advertiser/cities', { token: T.brand }), [{ city: 'Jaipur', walls: whole.length }]);
 });
 
+test('lead list for staff: search, filters, dates and pages stay inside the branch', async () => {
+  const id = await register(T.owner, { city: 'Sanganer', ownerName: 'Lakshmi Devi', lengthFt: 65 });
+  const twin = await register(T.owner, { city: 'Sanganer', ownerName: 'Lakshmi Devi', lengthFt: 65 });
+  const list = (query, token = T.manager) => ok(`/admin/leads?page=1&${query}`, { token });
+  const ids = async (...args) => (await list(...args)).items.map((l) => l.leadId);
+  assert.deepEqual(await ids('q=lakshmi%20sanganer'), [twin, id]);
+  assert.deepEqual(await ids('city=Sanganer&status=NEW,CONTACTED&assignedTo=none'), [twin, id]);
+  assert.deepEqual(await ids('city=Sanganer&duplicate=true'), [twin]);
+  assert.deepEqual(await ids('city=Sanganer&status=AVAILABLE'), []);
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  assert.equal((await list(`city=Sanganer&from=${today}&to=${today}`)).total, 2);
+  assert.equal((await list('city=Sanganer&to=2020-01-01')).total, 0);
+  const first = await list('city=Sanganer&limit=1');
+  assert.deepEqual([first.items.length, first.total, first.hasMore], [1, 2, true]);
+  assert.equal((await list('')).total, (await ok('/admin/leads', { token: T.manager })).length);
+  // Another branch cannot reach these walls, whatever it asks for.
+  assert.equal((await list(`city=Sanganer&branchId=${T.jaipur}`, T.indore)).total, 0);
+  assert.equal((await list(`assignedTo=none&city=Sanganer`, T.field)).total, 0);
+  for (const bad of ['status=DONE', 'from=yesterday', 'limit=1000']) assert.equal((await call(`/admin/leads?page=1&${bad}`, { token: T.manager })).status, 400, bad);
+});
+
 test('an advertiser deletes the account: refused while a booking runs, then personal details are gone', async () => {
   const mobile = '9200000031';
   const token = await signIn('advertiser', mobile);

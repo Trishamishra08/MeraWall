@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LEAD_STATUS } from './lead-status.js';
 import { AD_MEDIUMS, FACINGS, OWNERSHIPS, RENT_PERIODS, WALL_TYPES } from './wall.js';
 
 export const text = (label, max) =>
@@ -70,18 +71,27 @@ export const enquirySchema = z.object({
   message: text('Message', 1000),
 });
 
-/** Query of the paged wall list. Values arrive as text. */
+const yesNo = z.enum(['true', 'false']).transform((v) => v === 'true').optional();
+const word = z.string().trim().max(60).optional();
+const paging = { page: z.coerce.number().int().min(1).max(10_000), limit: z.coerce.number().int().min(1).max(50).default(20), q: z.string().trim().max(80).optional() };
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => !Number.isNaN(Date.parse(d))).optional();
+
+/** Query of the paged lead list for staff. `status` may name several, separated by commas; `assignedTo=none` finds leads nobody has. */
+export const leadSearchSchema = z.object({
+  ...paging, city: word, district: word, branchId: word, assignedTo: word, from: date, to: date, published: yesNo, duplicate: yesNo,
+  status: z.string().transform((s) => s.split(',')).pipe(z.array(z.enum(Object.keys(LEAD_STATUS)))).optional(),
+});
+
+/** Query of the paged wall list for advertisers. Values arrive as text. */
 export const wallSearchSchema = z.object({
-  page: z.coerce.number().int().min(1).max(10_000),
-  limit: z.coerce.number().int().min(1).max(50).default(20),
-  q: z.string().trim().max(80).optional(),
-  city: z.string().trim().max(60).optional(),
+  ...paging,
+  city: word,
   wallType: z.enum(Object.keys(WALL_TYPES)).optional(),
   adMedium: z.enum(['BANNER', 'PAINTING']).optional(),
   facing: z.enum(Object.keys(FACINGS)).optional(),
   minArea: z.coerce.number().min(0).optional(),
   maxArea: z.coerce.number().min(0).optional(),
-  saved: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+  saved: yesNo,
 });
 
 export const updateOwnerSchema = z.object({

@@ -16,6 +16,14 @@ export function parse(schema, input) {
   return result.data;
 }
 
+/** Free text search as a store filter: every word must be found in one of the fields. `more(word)` may add other tests. */
+export function searchFilter(q, fields, more = () => []) {
+  const words = (q ?? '').split(/\s+/).filter(Boolean);
+  // Escaped, so what people type is searched as text and never runs as a pattern.
+  const literal = (word) => new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  return words.length ? { $and: words.map((word) => ({ $or: [...fields.map((field) => ({ [field]: literal(word) })), ...more(word)] })) } : {};
+}
+
 /** The records a staff member may touch, as a filter on leads. */
 export function leadScope(actor) {
   const { scope } = ROLE_POLICY[actor.role];
