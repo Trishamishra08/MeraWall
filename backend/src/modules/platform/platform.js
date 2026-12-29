@@ -6,6 +6,7 @@ import mongoose from 'mongoose';
 import { createPlatform } from '@merawall/platform';
 import { nextNumber } from '../../core/counter.js';
 import { badRequest } from '../../core/errors.js';
+import { checkPassword, hashPassword } from '../../core/passwords.js';
 import { endSessions } from '../../core/tokens.js';
 import { storage } from '../../integrations/storage.js';
 import { Enquiry } from '../enquiries/enquiry.model.js';
@@ -57,6 +58,8 @@ const store = {
   remove: (name, filter) => MODELS[name].deleteMany(toDb(filter)),
   removeMedia: (keys) => Promise.all(keys.map((key) => storage.remove(key))),
   endSessions,
+  hashPassword,
+  checkPassword,
   next: nextNumber,
   mediaUrl: (key) => (key ? storage.publicUrl(key) : null),
   async savePhoto(dataUrl) {

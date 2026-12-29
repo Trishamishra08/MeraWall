@@ -11,6 +11,10 @@ const feet = (label) =>
 export const mobileSchema = z.string({ error: 'Mobile number is required' }).trim()
   .regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit mobile number');
 
+export const emailSchema = z.string({ error: 'Email is required' }).trim().toLowerCase().max(120, 'Email is too long').pipe(z.email('Enter a valid email address'));
+/** Staff sign-in. The length is not checked here: a wrong password is simply wrong. */
+export const loginSchema = z.object({ email: emailSchema, password: z.string({ error: 'Enter your password' }).min(1, 'Enter your password').max(200, 'Password is too long') });
+
 export const otpSchema = z.string().regex(/^\d{6}$/, 'Enter the 6-digit OTP');
 
 export const requestOtpSchema = z.object({ mobile: mobileSchema });

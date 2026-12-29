@@ -14,18 +14,18 @@ configureClient({ area: 'admin' });
 
 /** Sample people, offered on the sign-in page in demo mode only. */
 const DEMO = [
-  { label: 'Admin', mobile: '9000000002' },
-  { label: 'Branch Manager, Jaipur', mobile: '9000000003' },
-  { label: 'Field Executive, Jaipur', mobile: '9000000004' },
-  { label: 'Branch Manager, Indore', mobile: '9000000005' },
-  { label: 'Field Executive, Indore', mobile: '9000000006' },
+  { label: 'Admin', email: 'admin@example.com' },
+  { label: 'Branch Manager, Jaipur', email: 'manager.jaipur@example.com' },
+  { label: 'Field Executive, Jaipur', email: 'field.jaipur@example.com' },
+  { label: 'Branch Manager, Indore', email: 'manager.indore@example.com' },
+  { label: 'Field Executive, Indore', email: 'field.indore@example.com' },
 ];
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <SessionProvider>
-        <PanelApp title="Admin Panel" demoNumbers={DEMO} />
+        <PanelApp title="Admin Panel" demoPeople={DEMO} />
       </SessionProvider>
     </BrowserRouter>
   </StrictMode>,

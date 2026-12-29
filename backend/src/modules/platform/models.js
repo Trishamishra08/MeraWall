@@ -12,7 +12,7 @@ const model = (name, fields, ...indexes) => {
 };
 
 export const Staff = model('Staff', {
-  staffId: { ...need, unique: true }, mobile: { ...need, unique: true }, name: need, role: { ...need, enum: Object.keys(STAFF_ROLE) },
+  staffId: { ...need, unique: true }, email: { ...need, unique: true }, passwordHash: need, name: need, mobile: { type: String, default: '' }, role: { ...need, enum: Object.keys(STAFF_ROLE) },
   branchId: { type: String, default: '' }, active: { type: Boolean, default: true },
 });
 export const Branch = model('Branch', { branchId: { ...need, unique: true }, name: need, city: need, districts: [String], active: { type: Boolean, default: true } });

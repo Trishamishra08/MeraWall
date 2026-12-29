@@ -1,17 +1,37 @@
-import { PERMISSION as P, ROLE_POLICY, branchSchema, enquiryUpdateSchema, manageableRoles, staffSchema } from '@merawall/shared';
+import { PERMISSION as P, ROLE_POLICY, accountSchema, branchSchema, enquiryUpdateSchema, manageableRoles, newStaffSchema, staffSchema } from '@merawall/shared';
 import { leadScope, parse, refuse } from './core.js';
 import { branchFor } from './leads.js';
 
-export const staffView = (s) => ({ staffId: s.staffId, name: s.name, mobile: s.mobile, role: s.role, branchId: s.branchId ?? '', active: s.active, createdAt: s.createdAt });
+export const staffView = (s) => ({ staffId: s.staffId, name: s.name, email: s.email, mobile: s.mobile ?? '', role: s.role, branchId: s.branchId ?? '', active: s.active, createdAt: s.createdAt });
+
+async function checkEmail(store, email, staffId) {
+  const twin = await store.one('staff', { email });
+  if (twin && twin.staffId !== staffId) refuse(409, 'This email already belongs to a staff member', { email: 'Already in use' });
+}
+
+/** A staff member changes the own name, email, mobile or password. */
+export async function changeAccount(ctx, actor, body, sessionId) {
+  const { store } = ctx;
+  const { currentPassword, newPassword, ...v } = parse(accountSchema, body);
+  const signInChanges = Boolean(newPassword) || v.email !== actor.email;
+  // Someone who finds an open screen must not be able to take the account over.
+  if (signInChanges && !(await store.checkPassword(currentPassword, actor.passwordHash))) refuse(400, 'Your current password is not correct', { currentPassword: 'Not correct' });
+  await checkEmail(store, v.email, actor.staffId);
+  const staff = await store.update('staff', { staffId: actor.staffId }, { set: { ...v, ...(newPassword && { passwordHash: await store.hashPassword(newPassword) }) } });
+  if (signInChanges) await store.endSessions('staff', actor.staffId, sessionId);
+  await ctx.log(actor, newPassword ? 'Changed own password' : 'Changed own account', v.name);
+  return staff;
+}
 
 export function teamRoutes(ctx) {
   const { store } = ctx;
 
-  async function checkStaff(actor, body) {
-    const v = parse(staffSchema, body);
+  async function checkStaff(actor, body, schema) {
+    const { password, ...v } = parse(schema, body);
     if (!manageableRoles(actor.role).includes(v.role)) refuse(403, 'Your role cannot give this role', { role: 'Not allowed for your role' });
     if (!['BRANCH_MANAGER', 'FIELD_EXECUTIVE'].includes(v.role)) v.branchId = '';
     if (v.branchId && !(await store.one('branches', { branchId: v.branchId }))) refuse(400, 'Choose a branch', { branchId: 'Choose a branch' });
+    if (password) v.passwordHash = await store.hashPassword(password);
     return v;
   }
   async function saveBranch(actor, v, branchId) {
@@ -37,8 +57,8 @@ export function teamRoutes(ctx) {
       return staff.map((s) => ({ ...staffView(s), assigned: leads.filter((l) => l.assignedTo === s.staffId).length, editable: roles.includes(s.role) }));
     }],
     ['POST', '/staff', P.STAFF_MANAGE, async ({ actor, body }) => {
-      const v = await checkStaff(actor, body);
-      if (await store.one('staff', { mobile: v.mobile })) refuse(409, 'This mobile number is already a staff member', { mobile: 'Already a staff member' });
+      const v = await checkStaff(actor, body, newStaffSchema);
+      await checkEmail(store, v.email);
       const staff = await store.insert('staff', { staffId: `ST-${await store.next('staff')}`, ...v });
       await ctx.log(actor, 'Added staff', v.name, v.role);
       return staffView(staff);
@@ -47,13 +67,14 @@ export function teamRoutes(ctx) {
       const before = await store.one('staff', { staffId: params.id });
       if (!before) refuse(404, 'Staff member not found');
       if (!manageableRoles(actor.role).includes(before.role)) refuse(403, 'Your role cannot change this person');
-      const v = await checkStaff(actor, body);
+      const v = await checkStaff(actor, body, staffSchema);
+      const signInChanges = Boolean(v.passwordHash) || v.email !== before.email;
+      if (before.staffId === actor.staffId && signInChanges) refuse(409, 'Change your own email and password in My Account');
       if (before.staffId === actor.staffId && (v.role !== before.role || !v.active)) refuse(409, 'You cannot change your own role or switch yourself off');
-      const twin = await store.one('staff', { mobile: v.mobile });
-      if (twin && twin.staffId !== params.id) refuse(409, 'This mobile number is already a staff member', { mobile: 'Already a staff member' });
+      await checkEmail(store, v.email, params.id);
       const staff = await store.update('staff', { staffId: params.id }, { set: v });
-      // A new number means a new phone, perhaps a new person: sign in again.
-      if (!v.active || v.mobile !== before.mobile) await store.endSessions('staff', params.id);
+      // New sign-in details may mean a new person: sign in again.
+      if (!v.active || signInChanges) await store.endSessions('staff', params.id);
       // Leads must never sit with someone who can no longer work on them.
       if (!v.active || v.role !== 'FIELD_EXECUTIVE' || v.branchId !== before.branchId) await store.updateAll('leads', { assignedTo: params.id }, { assignedTo: '' });
       await ctx.log(actor, v.active ? 'Changed staff' : 'Switched off staff', v.name, v.role);

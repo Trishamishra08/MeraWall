@@ -8,7 +8,7 @@ import { env } from './config/env.js';
 import { notFound } from './core/errors.js';
 import { errorHandler } from './core/http.js';
 import { requireAudience } from './core/tokens.js';
-import { authRoutes } from './modules/auth/auth.routes.js';
+import { otpRoutes } from './modules/auth/auth.routes.js';
 import { contentRoutes } from './modules/content/content.routes.js';
 import { ownerLeadRoutes } from './modules/leads/lead.owner.routes.js';
 import { notificationRoutes } from './modules/notifications/notification.routes.js';
@@ -59,7 +59,7 @@ export function createApp() {
 
   app.get('/api/v1/health', (_req, res) => res.status(isDbReady() ? 200 : 503).json({ ok: isDbReady() }));
   app.use('/api/v1/content', contentRoutes());
-  app.use('/api/v1/owner/auth', authRoutes({ audience: AUDIENCE.OWNER, signIn: signInOwner }));
+  app.use('/api/v1/owner/auth', otpRoutes({ audience: AUDIENCE.OWNER, signIn: signInOwner }));
   app.use('/api/v1/owner', ownerApi());
   app.use('/api/v1/public', publicRoutes());
   app.use('/api/v1/advertiser', advertiserApi());

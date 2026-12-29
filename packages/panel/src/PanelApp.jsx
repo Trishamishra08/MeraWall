@@ -3,6 +3,7 @@ import { PERMISSION as P, can } from '@merawall/shared';
 import { SignedInOnly, useSession } from '@merawall/client';
 import { ErrorState } from '@merawall/ui';
 import { Shell } from './layout/Shell.jsx';
+import { AccountPage } from './pages/AccountPage.jsx';
 import { ActivityPage } from './pages/ActivityPage.jsx';
 import { AdvertisersPage, OwnersPage } from './pages/PeoplePages.jsx';
 import { AlertsPage } from './pages/AlertsPage.jsx';
@@ -28,10 +29,10 @@ function Need({ permission }) {
 
 const page = (permission, routes) => <Route key={permission} element={<Need permission={permission} />}>{routes}</Route>;
 
-export function PanelApp({ title, demoNumbers }) {
+export function PanelApp({ title, demoPeople }) {
   return (
     <Routes>
-      <Route path="/login" element={<LoginPage title={title} demoNumbers={demoNumbers} />} />
+      <Route path="/login" element={<LoginPage title={title} demoPeople={demoPeople} />} />
       <Route element={<SignedInOnly />}>
         <Route element={<Shell title={title} />}>
           <Route index element={<DashboardPage />} />
@@ -39,6 +40,7 @@ export function PanelApp({ title, demoNumbers }) {
           <Route path="/leads/:leadId" element={<LeadPage />} />
           <Route path="/bookings" element={<BookingsPage />} />
           <Route path="/bookings/:bookingId" element={<BookingPage />} />
+          <Route path="/account" element={<AccountPage />} />
           <Route path="/notifications" element={<AlertsPage />} />
           {page(P.LEAD_ASSIGN, <Route path="/leads/new" element={<LeadsPage key="new" view="new" />} />)}
           {page(P.LEAD_APPROVE, <><Route path="/leads/verified" element={<LeadsPage key="verified" view="verified" />} /><Route path="/leads/rejected" element={<LeadsPage key="rejected" view="rejected" />} /></>)}

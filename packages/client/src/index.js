@@ -5,6 +5,7 @@ export { useApi } from './lib/useApi.js';
 export * from './lib/format.js';
 export { SessionProvider, useSession } from './session.jsx';
 export { ContentProvider, useContent } from './content.jsx';
+export { DEMO_PASSWORD } from './demo/password.js';
 export { OtpForm } from './auth/OtpForm.jsx';
 export { WallForm } from './registration/WallForm.jsx';
 export { WallBanner } from './WallBanner.jsx';

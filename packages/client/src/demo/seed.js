@@ -1,6 +1,7 @@
 /** Sample records for demo mode. None of these people, companies or walls are real. */
 import { BOOKING_STATUS as B, LEAD_STATUS as S, PHOTO_SLOTS, leadMessage, monthlyRent } from '@merawall/shared';
 import { branchFor } from '@merawall/platform';
+import { DEMO_PASSWORD } from './password.js';
 
 const TEAM = 'Mera Wall team';
 const DAY = 86_400_000;
@@ -23,12 +24,12 @@ const BRANCHES = [
   { branchId: 'BR-1002', name: 'Indore Branch', city: 'Indore', districts: ['Indore'] },
 ];
 const STAFF = [
-  ['ST-1001', 'Vikram Singh', '9000000001', 'SUPER_ADMIN', ''],
-  ['ST-1002', 'Anita Verma', '9000000002', 'ADMIN', ''],
-  ['ST-1003', 'Rajesh Kumar', '9000000003', 'BRANCH_MANAGER', 'BR-1001'],
-  ['ST-1004', 'Imran Khan', '9000000004', 'FIELD_EXECUTIVE', 'BR-1001'],
-  ['ST-1005', 'Pooja Jain', '9000000005', 'BRANCH_MANAGER', 'BR-1002'],
-  ['ST-1006', 'Deepak Patel', '9000000006', 'FIELD_EXECUTIVE', 'BR-1002'],
+  ['ST-1001', 'Vikram Singh', 'superadmin@example.com', 'SUPER_ADMIN', ''],
+  ['ST-1002', 'Anita Verma', 'admin@example.com', 'ADMIN', ''],
+  ['ST-1003', 'Rajesh Kumar', 'manager.jaipur@example.com', 'BRANCH_MANAGER', 'BR-1001'],
+  ['ST-1004', 'Imran Khan', 'field.jaipur@example.com', 'FIELD_EXECUTIVE', 'BR-1001'],
+  ['ST-1005', 'Pooja Jain', 'manager.indore@example.com', 'BRANCH_MANAGER', 'BR-1002'],
+  ['ST-1006', 'Deepak Patel', 'field.indore@example.com', 'FIELD_EXECUTIVE', 'BR-1002'],
 ];
 const OWNERS = [['Suresh Meena', '9000000101', 'Jaipur'], ['Kavita Rathore', '9000000102', 'Udaipur'], ['Mahesh Gupta', '9000000103', 'Kota'], ['Sunita Yadav', '9000000104', 'Indore']];
 const ADVERTISERS = [['Neha Kapoor', 'Sanjh Tea Company', '9000000201', 'Jaipur'], ['Arjun Shah', 'Dhara Build Mart', '9000000202', 'Indore'], ['Ritu Malhotra', 'Rangvi Fashions', '9000000203', 'Jaipur']];
@@ -132,10 +133,19 @@ function addPlatformWall(db, [photo, wallType, facing, adMedium, length, height,
   if (status === S.BOOKED) addBooking(db, wall, advertiser, B.CONFIRMED, { days: 3, price });
 }
 
+const DEMO_HASH = `demo:${DEMO_PASSWORD}`;
+/** Staff saved by an earlier version, when they still signed in with a mobile number. */
+function addStaffEmails(db) {
+  const old = db.staff.filter((s) => !s.email);
+  for (const s of old) Object.assign(s, { email: STAFF.find(([id]) => id === s.staffId)?.[2] ?? `${s.staffId.toLowerCase()}@example.com`, passwordHash: DEMO_HASH });
+  return old.length > 0;
+}
+
 const SAMPLE_SET = 2;
 /** Brings the sample records of an earlier version up to date. What the visitor added or changed stays. */
 export function refreshSamples(db) {
-  if (db.sampleSet >= SAMPLE_SET) return false;
+  const changed = addStaffEmails(db);
+  if (db.sampleSet >= SAMPLE_SET) return changed;
   const rename = (list, key, names) => list.forEach((d) => { d[key] = names[d[key]] ?? d[key]; });
   rename(db.advertisers, 'company', { 'Sample Tea Company': 'Sanjh Tea Company', 'Sample Cement': 'Dhara Build Mart', 'Sample Brand': 'Priya Home Foods' });
   rename(db.enquiries, 'name', { 'Rohit Sample': 'Rohit Agarwal', 'Meera Sample': 'Meera Joshi' });
@@ -158,7 +168,7 @@ export function firstData(old) {
     seq: { id: 0, lead: old?.lastId ?? 1000, booking: 1000, invoice: 1000, enquiry: 1002, staff: 1006, branch: 1002, advertiser: 1000 },
     owners: old?.owners.map((o) => ({ ...o, sampleSet: 0 })) ?? [], leads: [], notifications: [], payments: [], enquiries: [], alerts: [], bookings: [], invoices: [], activity: [], content: [],
     branches: BRANCHES.map((b) => ({ ...b, active: true, createdAt: ago(90) })),
-    staff: STAFF.map(([staffId, name, mobile, role, branchId]) => ({ staffId, name, mobile, role, branchId, active: true, createdAt: ago(90) })),
+    staff: STAFF.map(([staffId, name, email, role, branchId]) => ({ staffId, name, email, mobile: '', passwordHash: DEMO_HASH, role, branchId, active: true, createdAt: ago(90) })),
     advertisers: [],
   };
   const owners = OWNERS.map(([name, mobile, city], i) => ({ id: `platform-${i}`, mobile, name, whatsapp: mobile, city, createdAt: ago(60), sampleSet: 99 }));

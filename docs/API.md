@@ -24,7 +24,7 @@ A signed-in request sends `Authorization: Bearer <token>`. Each area accepts onl
 | `backend/src/core/http.js`, `errors.js` | Checks input, turns errors into answers | Every route answers in the same way |
 | `backend/src/core/counter.js` | Next number for MW-, BK-, INV- | Two records can never get the same ID |
 | `backend/src/integrations/` | SMS, Cloudinary, local files | An outside company can be changed without touching the rest |
-| `backend/src/modules/auth/` | OTP: send, check, sign out | The same code for all four kinds of user |
+| `backend/src/modules/auth/` | OTP and password sign-in, sign out | OTP for owners and advertisers, password for staff |
 | `backend/src/modules/owners/`, `leads/`, `payments/`, `notifications/` | What an owner can do | One folder per subject |
 | `backend/src/modules/media/` | Checks uploaded photos and videos | Fake files are found before they are stored |
 | `backend/src/modules/enquiries/`, `public/`, `content/` | What the website needs | Never returns private details |
@@ -41,19 +41,20 @@ Inside a module: `*.routes.js` receives the request, `*.service.js` holds the ru
 
 ## Sign-in
 
-The same routes exist under `/owner`, `/advertiser`, `/admin` and `/super-admin`. `/<area>` stands for one of them.
+`/<area>` stands for `owner`, `advertiser`, `admin` or `super-admin`. Owners and advertisers sign in with an OTP, staff with email and password. The other routes are the same for all.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| POST | `/<area>/auth/otp/request` | `{ mobile }`: sends an OTP. Staff must be registered first |
-| POST | `/<area>/auth/otp/verify` | `{ mobile, otp }`: answers `{ token, user }` |
+| POST | `/<area>/auth/otp/request` | `{ mobile }`: sends an OTP. Owner and advertiser only |
+| POST | `/<area>/auth/otp/verify` | `{ mobile, otp }`: answers `{ token, user }`. Owner and advertiser only |
+| POST | `/<area>/auth/login` | `{ email, password }`: answers `{ token, user }`. Admin and super-admin only |
 | GET | `/<area>/auth/sessions` | Where I am signed in |
 | POST | `/<area>/auth/logout` | Ends this sign-in |
 | POST | `/<area>/auth/logout-all` | Ends every sign-in of this person |
 
 ### How a token is checked
 
-1. After a correct OTP the backend makes a random ID, saves its **hash** in the `sessions` collection, and puts the ID inside a signed JWT.
+1. After a correct OTP or password the backend makes a random ID, saves its **hash** in the `sessions` collection, and puts the ID inside a signed JWT.
 2. Each request: is the signature correct and the time not over? Then: is the hash of its ID still in `sessions`?
 3. Both must be true. Deleting the record ends the sign-in at once, which a purely stateless JWT cannot do.
 
@@ -117,6 +118,7 @@ The same routes exist under `/admin` and `/super-admin`. The role decides what i
 | Method | Path | Purpose | Who |
 | --- | --- | --- | --- |
 | GET | `/admin/profile` | Me and my role | All |
+| PUT | `/admin/profile` | Change my name, email, mobile, password. A new email or password needs `currentPassword` | All |
 | GET | `/admin/notifications` | New leads, bookings, enquiries | All |
 | POST | `/admin/notifications/read` | Mark all as read | All |
 | GET | `/admin/dashboard` | Counts for every status | All |
@@ -151,8 +153,8 @@ The same routes exist under `/admin` and `/super-admin`. The role decides what i
 | POST | `/admin/invoices/:id/paid` | Advertiser paid | SA A |
 | POST | `/admin/invoices/:id/refunded` | Refund done | SA A |
 | GET | `/admin/staff` | Team | SA A |
-| POST | `/admin/staff` | Add a person | SA A |
-| PUT | `/admin/staff/:id` | Change or switch off | SA A |
+| POST | `/admin/staff` | Add a person with email and password | SA A |
+| PUT | `/admin/staff/:id` | Change, set a new password, or switch off | SA A |
 | GET | `/admin/content` | Website content | SA A |
 | PUT | `/admin/content` | Change it | SA A |
 | GET | `/admin/activity` | Who changed what | SA A |

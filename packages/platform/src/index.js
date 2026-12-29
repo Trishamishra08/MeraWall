@@ -10,7 +10,7 @@ import { alertRoutes, createContext, createRouter, refuse } from './core.js';
 import { leadRoutes, leadSubmitted, moveLead } from './leads.js';
 import { paymentRoutes } from './money.js';
 import { readContent, readSettings, siteRoutes } from './site.js';
-import { staffView, teamRoutes } from './team.js';
+import { changeAccount, staffView, teamRoutes } from './team.js';
 
 export { Refusal } from './core.js';
 export { branchFor } from './leads.js';
@@ -23,16 +23,17 @@ export function createPlatform(store) {
   const areas = {
     staff: createRouter([
       ['GET', '/profile', null, ({ actor }) => staffProfile(actor)],
+      ['PUT', '/profile', null, async ({ actor, body, sessionId }) => staffProfile(await changeAccount(ctx, actor, body, sessionId))],
       ...[leadRoutes, staffBookingRoutes, paymentRoutes, teamRoutes, siteRoutes, alertRoutes('staff')].flatMap((make) => make(ctx)),
     ]),
     advertiser: createRouter([advertiserRoutes, advertiserBookingRoutes, alertRoutes('advertiser')].flatMap((make) => make(ctx))),
   };
 
-  async function answer(area, actor, { method, path, query = {}, body }) {
+  async function answer(area, actor, { method, path, query = {}, body, sessionId }) {
     const route = areas[area](method, path);
     if (!route) refuse(404, 'Route not found');
     if (route.permission && !can(actor.role, route.permission)) refuse(403, 'Your role cannot do this');
-    return (await route.handler({ actor, params: route.params, query, body })) ?? null;
+    return (await route.handler({ actor, params: route.params, query, body, sessionId })) ?? null;
   }
 
   /** Checked on every request, so switching someone off works at once. `panel` is 'admin' or 'super-admin'. */
@@ -57,13 +58,11 @@ export function createPlatform(store) {
       return moveLead(ctx, lead, to, { by, reason });
     },
 
-    async staffSignInAllowed(mobile, panel) {
-      const staff = await staffActor({ mobile }, panel);
-      if (!staff) refuse(403, panel === 'admin' ? 'This number is not on the Admin Panel. Please ask your admin.' : 'This number is not a Super Admin.');
-      return staff;
-    },
-    async signInStaff(mobile, panel) {
-      const staff = await this.staffSignInAllowed(mobile, panel);
+    async signInStaff(email, password, panel) {
+      const staff = await store.one('staff', { email, active: true });
+      // One answer for a wrong email and a wrong password, so nobody can find out who works here.
+      if (!(await store.checkPassword(password, staff?.passwordHash))) refuse(400, 'Email or password is not correct');
+      if (ROLE_POLICY[staff.role].panel !== panel) refuse(403, panel === 'admin' ? 'Please sign in on the Super Admin Panel.' : 'This account is not a Super Admin. Please use the Admin Panel.');
       return { id: staff.staffId, user: await staffProfile(staff) };
     },
     async signInAdvertiser(mobile) {

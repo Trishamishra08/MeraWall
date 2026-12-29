@@ -32,8 +32,8 @@ export async function startSession(subject, audience, device = '') {
 }
 
 export const endSession = (sessionId) => Session.deleteOne({ _id: sessionId });
-/** Every device of one person. */
-export const endSessions = (audience, subject) => Session.deleteMany({ audience, subject: String(subject) });
+/** Every device of one person, perhaps except the one in use. */
+export const endSessions = (audience, subject, exceptId) => Session.deleteMany({ audience, subject: String(subject), ...(exceptId && { _id: { $ne: exceptId } }) });
 
 /** Where one person is signed in, latest first. */
 export async function listSessions(audience, subject, currentId) {

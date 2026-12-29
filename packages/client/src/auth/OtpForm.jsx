@@ -9,12 +9,11 @@ import { useSession } from '../session.jsx';
 const digits = (value, max) => value.replace(/\D/g, '').slice(0, max);
 
 /**
- * Mobile number, then OTP. `children(sent, mobile)` draws the heading. In demo mode `demoNote` explains which
- * numbers work, and `demoNumbers` ([{ label, mobile }]) fills one in. `large` (login screens of the apps): taller
+ * Mobile number, then OTP. `children(sent, mobile)` draws the heading. `large` (login screens of the apps): taller
  * fields with an icon in place of the label, and a gradient button. `signUp` ([{ key, label, icon, autoComplete, max }]):
  * profile fields to fill in first; they are saved once the number is confirmed. `below` shows under the first step.
  */
-export function OtpForm({ children, demoNote = 'Any valid 10-digit number opens with sample data.', demoNumbers = [], large = false, signUp, below }) {
+export function OtpForm({ children, large = false, signUp, below }) {
   const { signIn } = useSession();
   const [mobile, setMobile] = useState('');
   const [profile, setProfile] = useState({});
@@ -103,14 +102,7 @@ export function OtpForm({ children, demoNote = 'Any valid 10-digit number opens 
       </form>
       {!sent && below}
       {env.isDemo && !sent && (
-        <div className="mt-4 text-center text-[11px] text-ink-soft">
-          <p>Demo mode. {demoNote}</p>
-          {demoNumbers.length > 0 && (
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {demoNumbers.map((d) => <button key={d.mobile} type="button" onClick={() => { setMobile(d.mobile); setError(''); }} className="rounded-lg border border-cream-line bg-white px-2 py-1.5 text-left hover:bg-brand-tint"><span className="block font-semibold text-ink">{d.label}</span>{d.mobile}</button>)}
-            </div>
-          )}
-        </div>
+        <p className="mt-4 text-center text-[11px] text-ink-soft">Demo mode. Any valid 10-digit number opens with sample data.</p>
       )}
       {sent && (
         <div className="mt-3 flex justify-between">

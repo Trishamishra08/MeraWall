@@ -107,6 +107,9 @@ export const store = {
   },
   removeMedia: async () => {}, // Demo photos live inside the records.
   endSessions: async () => {}, // The demo keeps no list of sign-ins.
+  // Sample accounts in the visitor's own browser: nothing here to protect.
+  hashPassword: async (password) => `demo:${password}`,
+  checkPassword: async (password, stored) => stored === `demo:${password}`,
   async next(name) {
     const db = load();
     db.seq[name] = (db.seq[name] ?? 1000) + 1;

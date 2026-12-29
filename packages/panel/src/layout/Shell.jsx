@@ -33,7 +33,7 @@ function Person() {
   const { user, signOut } = useSession();
   return (
     <div className="flex items-center gap-2 border-t border-white/15 p-3 text-white">
-      <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-semibold">{user.name}</p><p className="text-[11px] leading-tight text-white/75">{STAFF_ROLE_LABEL[user.role]}{user.branch && <span className="block">{user.branch}</span>}</p></div>
+      <Link to="/account" className="min-w-0 flex-1 rounded-lg p-1 hover:bg-white/10"><span className="block truncate text-[13px] font-semibold">{user.name}</span><span className="block text-[11px] leading-tight text-white/75">{STAFF_ROLE_LABEL[user.role]}{user.branch && <span className="block">{user.branch}</span>}</span><span className="block text-[11px] font-medium text-[#F3C9A0]">My Account</span></Link>
       <button type="button" onClick={signOut} aria-label="Sign out" className="flex size-9 items-center justify-center rounded-lg hover:bg-white/10"><LogOut size={17} /></button>
     </div>
   );

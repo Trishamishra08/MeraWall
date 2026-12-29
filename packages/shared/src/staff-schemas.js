@@ -1,7 +1,7 @@
 /** Input rules for the panels and the Advertiser App. */
 import { z } from 'zod';
 import { STAFF_ROLE } from './roles.js';
-import { mobileSchema, ownerStepSchema, wallShape, areaError, areaFits, text, optionalText } from './schemas.js';
+import { emailSchema, mobileSchema, ownerStepSchema, wallShape, areaError, areaFits, text, optionalText } from './schemas.js';
 
 const money = (label) => z.coerce.number({ error: `Enter the ${label}` }).int('Enter a whole amount').min(1, `Enter the ${label}`).max(100_000_000, 'Amount looks too large');
 const months = z.coerce.number({ error: 'Enter the number of months' }).int('Enter whole months').min(1, 'At least 1 month').max(60, 'At most 60 months');
@@ -36,13 +36,22 @@ export const branchSchema = z.object({
   active: z.boolean().default(true),
 });
 
+/** '' means: keep the present password. */
+const newPassword = z.string().max(200, 'Password is too long').refine((p) => !p || p.length >= 8, 'Use at least 8 characters').default('');
+const person = { name: text('Name', 80), email: emailSchema, mobile: z.union([z.literal(''), mobileSchema], { error: 'Enter a valid 10-digit mobile number' }).default('') };
+
+/** Changing someone. A new person also needs a password: newStaffSchema. */
 export const staffSchema = z.object({
-  name: text('Name', 80),
-  mobile: mobileSchema,
+  ...person,
+  password: newPassword,
   role: z.enum(Object.keys(STAFF_ROLE), { error: 'Choose a role' }),
   branchId: z.string().trim().max(20).default(''),
   active: z.boolean().default(true),
 }).refine((s) => !['BRANCH_MANAGER', 'FIELD_EXECUTIVE'].includes(s.role) || s.branchId, { path: ['branchId'], message: 'Choose a branch for this role' });
+export const newStaffSchema = staffSchema.refine((s) => s.password, { path: ['password'], message: 'Enter a password' });
+
+/** A staff member's own details. A new email or password also needs the present password. */
+export const accountSchema = z.object({ ...person, newPassword, currentPassword: z.string().max(200, 'Password is too long').default('') });
 
 export const advertiserProfileSchema = z.object({
   name: text('Contact person', 80),

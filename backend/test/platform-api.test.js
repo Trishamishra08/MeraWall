@@ -39,6 +39,8 @@ async function signIn(area, mobile) {
   const { devOtp } = await ok(`/${area}/auth/otp/request`, { json: { mobile } });
   return (await ok(`/${area}/auth/otp/verify`, { json: { mobile, otp: devOtp } })).token;
 }
+const PASSWORD = 'password-1';
+const staffSignIn = async (area, email, password = PASSWORD) => (await ok(`/${area}/auth/login`, { json: { email, password } })).token;
 async function register(token, over = {}) {
   const form = new FormData();
   form.append('data', JSON.stringify({
@@ -74,18 +76,18 @@ before(async () => {
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${server.address().port}`;
 
-  await store.insert('staff', { staffId: 'ST-1', name: 'Super', mobile: '9000000001', role: 'SUPER_ADMIN' });
-  T.super = await signIn('super-admin', '9000000001');
+  await store.insert('staff', { staffId: 'ST-1', name: 'Super', email: 'super@example.com', passwordHash: await store.hashPassword(PASSWORD), role: 'SUPER_ADMIN' });
+  T.super = await staffSignIn('super-admin', 'super@example.com');
   const branch = (json) => ok('/super-admin/branches', { token: T.super, json });
   T.jaipur = (await branch({ name: 'Jaipur', city: 'Jaipur', districts: ['Jaipur'] })).branchId;
   T.indore = (await branch({ name: 'Indore', city: 'Indore', districts: ['Indore'] })).branchId;
-  const add = (json) => ok('/super-admin/staff', { token: T.super, json });
-  await add({ name: 'Asha Admin', mobile: '9000000002', role: 'ADMIN' });
-  await add({ name: 'Mohan Manager', mobile: '9000000003', role: 'BRANCH_MANAGER', branchId: T.jaipur });
-  T.fieldId = (await add({ name: 'Farhan Field', mobile: '9000000004', role: 'FIELD_EXECUTIVE', branchId: T.jaipur })).staffId;
-  await add({ name: 'Indore Manager', mobile: '9000000005', role: 'BRANCH_MANAGER', branchId: T.indore });
-  T.indoreFieldId = (await add({ name: 'Indore Field', mobile: '9000000006', role: 'FIELD_EXECUTIVE', branchId: T.indore })).staffId;
-  for (const [key, mobile] of [['admin', '9000000002'], ['manager', '9000000003'], ['field', '9000000004'], ['indore', '9000000005']]) T[key] = await signIn('admin', mobile);
+  const add = (json) => ok('/super-admin/staff', { token: T.super, json: { password: PASSWORD, ...json } });
+  await add({ name: 'Asha Admin', email: 'admin@example.com', role: 'ADMIN' });
+  await add({ name: 'Mohan Manager', email: 'manager@example.com', role: 'BRANCH_MANAGER', branchId: T.jaipur });
+  T.fieldId = (await add({ name: 'Farhan Field', email: 'field@example.com', role: 'FIELD_EXECUTIVE', branchId: T.jaipur })).staffId;
+  await add({ name: 'Indore Manager', email: 'indore@example.com', role: 'BRANCH_MANAGER', branchId: T.indore });
+  T.indoreFieldId = (await add({ name: 'Indore Field', email: 'indore.field@example.com', role: 'FIELD_EXECUTIVE', branchId: T.indore })).staffId;
+  for (const key of ['admin', 'manager', 'field', 'indore']) T[key] = await staffSignIn('admin', `${key}@example.com`);
   T.owner = await signIn('owner', '9100000001');
   for (const [key, mobile, company] of [['brand', '9200000001', 'Chai Point'], ['rival', '9200000002', 'Rival Foods']]) {
     T[key] = await signIn('advertiser', mobile);
@@ -100,9 +102,15 @@ after(async () => {
 });
 
 test('sign-in: each panel accepts only its own staff', async () => {
-  assert.equal((await call('/admin/auth/otp/request', { json: { mobile: '9999999999' } })).status, 403);
-  assert.equal((await call('/admin/auth/otp/request', { json: { mobile: '9000000001' } })).status, 403);
-  assert.equal((await call('/super-admin/auth/otp/request', { json: { mobile: '9000000002' } })).status, 403);
+  const login = (area, email, password = PASSWORD) => call(`/${area}/auth/login`, { json: { email, password } });
+  const [unknown, wrong] = [await login('admin', 'nobody@example.com'), await login('admin', 'admin@example.com', 'wrong-password')];
+  assert.deepEqual([unknown.status, wrong.status], [400, 400]);
+  assert.deepEqual(unknown.body, wrong.body); // does not tell which emails exist
+  assert.equal((await login('admin', 'super@example.com')).status, 403);
+  assert.equal((await login('super-admin', 'admin@example.com')).status, 403);
+  assert.equal((await login('admin', ' ADMIN@Example.com ')).status, 200);
+  assert.equal((await login('admin', { $ne: '' })).status, 400);
+  assert.equal((await call('/admin/auth/otp/request', { json: { mobile: '9000000002' } })).status, 401); // no OTP for staff any more
   assert.equal((await call('/super-admin/leads', { token: T.admin })).status, 401);
   assert.equal((await call('/admin/leads', { token: T.owner })).status, 401);
   assert.equal((await call('/admin/leads', { token: T.brand })).status, 401);
@@ -153,12 +161,14 @@ test('roles: a field executive verifies but cannot approve, edit or manage', asy
 });
 
 test('staff: an Admin cannot create an Admin; switching off works at once and frees leads', async () => {
-  assert.equal((await call('/admin/staff', { token: T.admin, json: { name: 'Sneaky', mobile: '9000000020', role: 'ADMIN' } })).status, 403);
-  assert.equal((await call('/admin/staff', { token: T.admin, json: { name: 'No Branch', mobile: '9000000020', role: 'FIELD_EXECUTIVE' } })).status, 400);
-  const add = { name: 'Temp Field', mobile: '9000000021', role: 'FIELD_EXECUTIVE', branchId: T.jaipur };
+  assert.equal((await call('/admin/staff', { token: T.admin, json: { name: 'Sneaky', email: 'temp@example.com', password: PASSWORD, role: 'ADMIN' } })).status, 403);
+  assert.equal((await call('/admin/staff', { token: T.admin, json: { name: 'No Branch', email: 'temp@example.com', password: PASSWORD, role: 'FIELD_EXECUTIVE' } })).status, 400);
+  const add = { name: 'Temp Field', email: 'temp@example.com', password: PASSWORD, role: 'FIELD_EXECUTIVE', branchId: T.jaipur };
   const { staffId } = await ok('/admin/staff', { token: T.admin, json: add });
   assert.equal((await call('/admin/staff', { token: T.admin, json: add })).status, 409);
-  const token = await signIn('admin', '9000000021');
+  assert.ok((await call('/admin/staff', { token: T.admin, json: { ...add, email: 'other@example.com', password: 'short' } })).body.error.fields.password);
+  assert.ok((await call('/admin/staff', { token: T.admin, json: { ...add, email: 'other@example.com', password: '' } })).body.error.fields.password);
+  const token = await staffSignIn('admin', 'temp@example.com');
   const id = await register(T.owner, { lengthFt: 42 });
   await ok(`/admin/leads/${id}/assign`, { token: T.manager, json: { staffId } });
   assert.equal((await call('/admin/leads', { token })).status, 200);
@@ -166,7 +176,7 @@ test('staff: an Admin cannot create an Admin; switching off works at once and fr
   assert.equal((await call('/admin/leads', { token })).status, 401);
   assert.equal((await ok(`/admin/leads/${id}`, { token: T.manager })).assignedTo, null);
   const me = (await ok('/super-admin/staff', { token: T.super })).find((s) => s.role === 'SUPER_ADMIN');
-  assert.equal((await call(`/super-admin/staff/${me.staffId}`, { token: T.super, method: 'PUT', json: { name: 'Super', mobile: '9000000001', role: 'SUPER_ADMIN', active: false } })).status, 409);
+  assert.equal((await call(`/super-admin/staff/${me.staffId}`, { token: T.super, method: 'PUT', json: { name: 'Super', email: 'super@example.com', role: 'SUPER_ADMIN', active: false } })).status, 409);
   assert.equal((await call(`/admin/staff/${me.staffId}`, { token: T.admin, method: 'PUT', json: add })).status, 403);
 });
 

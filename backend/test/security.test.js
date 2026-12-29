@@ -48,6 +48,13 @@ async function signIn(area, mobile) {
   assert.equal(res.status, 200, JSON.stringify(res.body));
   return res.body.token;
 }
+const PASSWORD = 'password-1';
+const login = (area, email, password = PASSWORD) => call(`/${area}/auth/login`, { json: { email, password } });
+const staffSignIn = async (...args) => {
+  const res = await login(...args);
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  return res.body.token;
+};
 const works = async (area, token) => (await call(`/${area}/profile`, { token })).status === 200;
 
 test('a sign-in is saved in the database, without the token itself', async () => {
@@ -110,26 +117,64 @@ test('forged, changed and unknown tokens are refused', async () => {
   for (const [name, token] of Object.entries(bad)) assert.equal((await call('/owner/profile', { token })).status, 401, name);
 });
 
-test('blocking, switching off and a changed number end sign-ins for good', async () => {
-  await store.insert('staff', { staffId: 'ST-1', name: 'Super', mobile: '9000000001', role: 'SUPER_ADMIN' });
-  const boss = await signIn('super-admin', '9000000001');
-  const person = { name: 'Asha Admin', mobile: '9000000002', role: 'ADMIN', active: true };
-  const { staffId } = (await call('/super-admin/staff', { token: boss, json: person })).body;
+test('blocking, switching off and changed sign-in details end sign-ins for good', async () => {
+  await store.insert('staff', { staffId: 'ST-1', name: 'Super', email: 'super@example.com', passwordHash: await store.hashPassword(PASSWORD), role: 'SUPER_ADMIN' });
+  const boss = await staffSignIn('super-admin', 'super@example.com');
+  const person = { name: 'Asha Admin', email: 'asha@example.com', role: 'ADMIN', active: true };
+  const { staffId } = (await call('/super-admin/staff', { token: boss, json: { ...person, password: PASSWORD } })).body;
   const change = async (over) => assert.equal((await call(`/super-admin/staff/${staffId}`, { token: boss, method: 'PUT', json: { ...person, ...over } })).status, 200);
-  const first = await signIn('admin', person.mobile);
+  const first = await staffSignIn('admin', person.email);
   await change({ active: false });
   await change({ active: true });
   assert.equal(await works('admin', first), false); // switched on again, but the old sign-in stays ended
-  const second = await signIn('admin', person.mobile);
-  await change({ name: 'Asha Verma' });
+  const second = await staffSignIn('admin', person.email);
+  await change({ name: 'Asha Verma', mobile: '9000000002' });
   assert.equal(await works('admin', second), true);
-  await change({ mobile: '9000000003' });
+  await change({ password: 'password-2' });
   assert.equal(await works('admin', second), false);
+  assert.equal((await login('admin', person.email)).status, 400);
+  const third = await staffSignIn('admin', person.email, 'password-2');
+  await change({ email: 'asha.verma@example.com' });
+  assert.equal(await works('admin', third), false);
+  await staffSignIn('admin', 'asha.verma@example.com', 'password-2');
 
   const brand = await signIn('advertiser', '9200000001');
   const { id } = (await call('/advertiser/profile', { token: brand })).body;
   for (const active of [false, true]) assert.equal((await call(`/super-admin/advertisers/${id}/active`, { token: boss, json: { active } })).status, 200);
   assert.equal(await works('advertiser', brand), false);
+});
+
+test('staff change their own account, and the database holds only a hash', async () => {
+  const boss = await staffSignIn('super-admin', 'super@example.com');
+  const branch = await call('/super-admin/branches', { token: boss, json: { name: 'Jaipur', city: 'Jaipur', districts: ['Jaipur'] } });
+  const own = { name: 'Farhan', email: 'farhan@example.com', mobile: '' };
+  const added = await call('/super-admin/staff', { token: boss, json: { ...own, role: 'FIELD_EXECUTIVE', branchId: branch.body.branchId, password: PASSWORD } });
+  assert.ok(!JSON.stringify(added.body).includes('assword'));
+  const [here, elsewhere] = [await staffSignIn('admin', own.email), await staffSignIn('admin', own.email)];
+  const save = (json, token = here) => call('/admin/profile', { token, method: 'PUT', json: { ...own, ...json } });
+
+  // Name and mobile need no password; a role in the request is ignored.
+  assert.equal((await save({ name: 'Farhan Ali', mobile: '9000000044', role: 'ADMIN' })).body.role, 'FIELD_EXECUTIVE');
+  for (const json of [{ newPassword: 'password-3' }, { newPassword: 'password-3', currentPassword: 'wrong' }, { email: 'new@example.com' }]) assert.ok((await save(json)).body.error.fields.currentPassword);
+  assert.equal((await save({ email: 'super@example.com', currentPassword: PASSWORD })).status, 409);
+  assert.equal((await save({ email: 'farhan.ali@example.com', newPassword: 'password-3', currentPassword: PASSWORD })).status, 200);
+  assert.deepEqual([await works('admin', here), await works('admin', elsewhere)], [true, false]);
+  assert.equal((await login('admin', own.email)).status, 400);
+  await staffSignIn('admin', 'farhan.ali@example.com', 'password-3');
+
+  const saved = await mongoose.model('Staff').findOne({ email: 'farhan.ali@example.com' }).lean();
+  assert.match(saved.passwordHash, /^scrypt:/);
+  assert.ok(!JSON.stringify(saved).includes('password-3'));
+  for (const url of ['/super-admin/staff', '/super-admin/profile', '/super-admin/activity']) assert.ok(!/passwordHash|scrypt:/.test(JSON.stringify((await call(url, { token: boss })).body)), url);
+  // The Staff page is no way around the present password for the own account.
+  const me = (await call('/super-admin/profile', { token: boss })).body;
+  assert.equal((await call(`/super-admin/staff/${me.staffId}`, { token: boss, method: 'PUT', json: { ...me, password: 'password-9' } })).status, 409);
+});
+
+test('an email is locked after 10 wrong passwords, and only that one', async () => {
+  for (let n = 0; n < 10; n += 1) assert.equal((await login('super-admin', 'guess@example.com', 'wrong')).status, 400);
+  assert.equal((await login('super-admin', 'guess@example.com', 'wrong')).status, 429);
+  assert.equal((await login('super-admin', 'super@example.com')).status, 200);
 });
 
 test('a number gets at most 10 OTPs an hour', async () => {

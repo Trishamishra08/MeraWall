@@ -149,8 +149,8 @@ This table is defined in `packages/shared/src/roles.js` and checked by the backe
 | Collection | Holds |
 | --- | --- |
 | owners, advertisers | Mobile (unique), name, contact and company details |
-| staff, branches | Team members with role and branch; districts of each branch |
-| signin_otps, signin_otp_counts | Hashed code, tries, expiry; how many codes a number was sent this hour. Removed automatically |
+| staff, branches | Team members with email (unique), password hash, role and branch; districts of each branch |
+| signin_otps, signin_otp_counts | Hashed code, tries, expiry; how many codes a number was sent this hour, and wrong passwords per staff email. Removed automatically |
 | sessions | One record per sign-in: person, device, last use, hash of the token's id. Removed at sign-out or after 30 days |
 | leads | Wall details, address, location, media, status, history, visit report, agreement |
 | bookings, invoices | Advertiser requests, prices, posted photo; money due from advertisers |
@@ -163,8 +163,9 @@ This table is defined in `packages/shared/src/roles.js` and checked by the backe
 
 ## 7. Security
 
-- OTP sign-in: 5-minute expiry, 5 tries, 30-second resend gap, single use, stored hashed, at most 10 an hour per number, limits per IP address.
-- A login token (JWT) works only while its session is in the database. Signing out, blocking, switching off staff, changing a staff number and deleting an account end it at once. The token itself is never stored.
+- Staff passwords are stored only as salted scrypt hashes. After 10 wrong tries an email is locked for 15 minutes.
+- OTP sign-in for owners and advertisers: 5-minute expiry, 5 tries, 30-second resend gap, single use, stored hashed, at most 10 an hour per number, limits per IP address.
+- A login token (JWT) works only while its session is in the database. Signing out, blocking, switching off staff, changing a staff email or password and deleting an account end it at once. The token itself is never stored.
 - `POST /<area>/auth/logout` ends one sign-in, `/auth/logout-all` ends it on every device.
 - Uploads are recognised by their actual contents, not the file name. Photos up to 10 MB, video up to 50 MB.
 - The API checks every form again, whatever the app already checked.
@@ -199,5 +200,5 @@ This table is defined in `packages/shared/src/roles.js` and checked by the backe
 1. SMS provider for OTP: `backend/src/integrations/sms.js`. The backend refuses to start in production without one.
 2. `STORAGE_DRIVER=cloudinary` and `CLOUDINARY_URL` on the server.
 3. Hosting, domain, HTTPS and a daily database backup.
-4. `npm run super-admin` once, then add branches and staff in the Super Admin Panel.
+4. `npm run super-admin -- <email> "<name>"` once, sign in with the password it prints and change it in My Account, then add branches and staff in the Super Admin Panel.
 5. Optional: automatic WhatsApp messages, push notifications, a payment gateway, store packages for both apps.

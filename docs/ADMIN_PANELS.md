@@ -5,7 +5,7 @@ Two panels, one set of screens (`packages/panel`).
 - **Admin Panel** (`/admin/`): Admin, Branch Manager, Field Executive
 - **Super Admin Panel** (`/super-admin/`): Super Admin only
 
-Staff sign in with their registered mobile number and an OTP. The menu shows only what the role can use, and the backend checks every request again.
+Staff sign in with email and password. Everyone changes the own name, email, mobile and password in My Account (click your name in the menu). An Admin or Super Admin sets a new password on the Staff page when someone forgot it; a Super Admin who is locked out runs `npm run super-admin -- <email> "<name>"`. The menu shows only what the role can use, and the backend checks every request again.
 
 ## Roles
 

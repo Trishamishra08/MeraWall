@@ -4,7 +4,7 @@
  */
 import {
   LEAD_STATUS, LEAD_STATUS_META, PHOTO_SLOTS, PUBLIC_LISTS, PUBLIC_STATUSES, buildTimeline, createLeadSchema, enquirySchema, isListed, leadMessage, publicWallFields,
-  requestOtpSchema, summarizeWalls, toAdvertiserAppContent, toOwnerAppContent, updateOwnerSchema, verifyOtpSchema, fieldErrors,
+  loginSchema, requestOtpSchema, summarizeWalls, toAdvertiserAppContent, toOwnerAppContent, updateOwnerSchema, verifyOtpSchema, fieldErrors,
 } from '@merawall/shared';
 import { Refusal, createPlatform } from '@merawall/platform';
 import { seedAdvertiser, seedOwner } from './seed.js';
@@ -127,7 +127,6 @@ async function ownerRoute(ownerId, method, path, body) {
 
 /** Sign-in. New owner and advertiser accounts get sample records, so no screen starts empty. */
 async function signIn(area, mobile) {
-  if (PANELS.includes(area)) return platform.signInStaff(mobile, area);
   if (area === 'advertiser') {
     const { id } = await platform.signInAdvertiser(mobile);
     const db = load();
@@ -153,9 +152,13 @@ async function route({ path: full, method, body, token }) {
     return { '/owner-app': toOwnerAppContent(content), '/advertiser-app': toAdvertiserAppContent(content), '/website': content }[rest];
   }
   if (area === 'public') return publicRoute(method, rest, query, body);
+  if (rest === '/auth/login' && PANELS.includes(area)) {
+    const { email, password } = parse(loginSchema, body);
+    const { id, user } = await platform.signInStaff(email, password, area);
+    return { token: `demo:${area}:${id}`, user };
+  }
   if (rest === '/auth/otp/request') {
-    const { mobile } = parse(requestOtpSchema, body);
-    if (PANELS.includes(area)) await platform.staffSignInAllowed(mobile, area);
+    parse(requestOtpSchema, body);
     return { resendInSeconds: 30, devOtp: OTP };
   }
   if (rest === '/auth/otp/verify') {

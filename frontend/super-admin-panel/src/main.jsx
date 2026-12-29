@@ -14,14 +14,14 @@ configureClient({ area: 'super-admin' });
 
 /** Sample people, offered on the sign-in page in demo mode only. */
 const DEMO = [
-  { label: 'Super Admin', mobile: '9000000001' },
+  { label: 'Super Admin', email: 'superadmin@example.com' },
 ];
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <SessionProvider>
-        <PanelApp title="Super Admin Panel" demoNumbers={DEMO} />
+        <PanelApp title="Super Admin Panel" demoPeople={DEMO} />
       </SessionProvider>
     </BrowserRouter>
   </StrictMode>,
