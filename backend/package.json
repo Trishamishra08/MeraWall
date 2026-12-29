@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "db": "node scripts/dev-db.js",
-    "dev": "node --watch src/server.js",
+    "dev": "node --watch-path=src --watch-path=../packages/shared/src --watch-path=../packages/platform/src src/server.js",
     "start": "node src/server.js",
     "seed": "node scripts/seed.js",
+    "media:upload": "node scripts/upload-media.js",
     "lead:status": "node scripts/lead-status.js",
     "super-admin": "node scripts/super-admin.js"
   },
