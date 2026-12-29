@@ -2,6 +2,10 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
@@ -64,6 +68,33 @@ test('sign-out ends one device, sign-out everywhere ends all', async () => {
   const again = await signIn('owner', '9100000002');
   assert.equal((await call('/owner/auth/logout-all', { token: again, method: 'POST' })).status, 204);
   assert.deepEqual([await works('owner', tablet), await works('owner', again), await works('owner', other)], [false, false, true]);
+});
+
+test('a person sees only the own sign-ins', async () => {
+  const [mine] = [await signIn('owner', '9100000005'), await signIn('owner', '9100000006')];
+  await signIn('owner', '9100000005');
+  const { body } = await call('/owner/auth/sessions', { token: mine });
+  assert.deepEqual(body.map((s) => s.current).sort(), [false, true]);
+  assert.ok(!JSON.stringify(body).includes('tokenHash'));
+  assert.equal((await call('/owner/auth/sessions')).status, 401);
+});
+
+test('a backup can be put back into an empty database, and never over existing data', async () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'merawall-backup-'));
+  const run = (db, ...args) => new Promise((done) => execFile(process.execPath, [fileURLToPath(new URL('../scripts/backup.js', import.meta.url)), ...args], { env: { ...process.env, MONGODB_URI: mongo.getUri(db), BACKUP_DIR: folder } }, (err, stdout, stderr) => done({ status: err ? err.code : 0, stdout, stderr })));
+  try {
+    await signIn('owner', '9100000007');
+    const saved = await run('test');
+    assert.equal(saved.status, 0, saved.stderr);
+    const copy = path.join(folder, fs.readdirSync(folder)[0]);
+    assert.ok(!fs.readdirSync(copy).includes('sessions.json'));
+    assert.equal((await run('test', 'restore', copy)).status, 1);
+    const back = await run('restored', 'restore', copy);
+    assert.equal(back.status, 0, back.stderr);
+    const owners = (db) => mongoose.connection.useDb(db).collection('owners').find().sort({ _id: 1 }).toArray();
+    assert.ok((await owners('test')).length > 0);
+    assert.deepEqual(await owners('restored'), await owners('test')); // same ids and dates, not text
+  } finally { fs.rmSync(folder, { recursive: true, force: true }); }
 });
 
 test('forged, changed and unknown tokens are refused', async () => {

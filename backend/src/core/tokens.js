@@ -12,7 +12,7 @@ const SEEN_EVERY_MS = 60 * 60_000;
  * One record per sign-in. A token works only while its record exists, so signing out really ends it.
  * Only a hash of the token's id is stored: a copy of the database cannot be used to sign in.
  */
-const Session = mongoose.model('Session', new mongoose.Schema({
+export const Session = mongoose.model('Session', new mongoose.Schema({
   tokenHash: { type: String, required: true, unique: true },
   audience: { type: String, required: true },
   subject: { type: String, required: true },
@@ -21,7 +21,7 @@ const Session = mongoose.model('Session', new mongoose.Schema({
   expiresAt: { type: Date, required: true, expires: 0 },
 }, { timestamps: { createdAt: true, updatedAt: false } }).index({ audience: 1, subject: 1 }));
 
-const hash = (id) => crypto.createHash('sha256').update(id).digest('hex');
+export const hash = (id) => crypto.createHash('sha256').update(id).digest('hex');
 
 /** Every token is bound to one audience, so an owner token never opens a staff route. */
 export async function startSession(subject, audience, device = '') {
@@ -34,6 +34,12 @@ export async function startSession(subject, audience, device = '') {
 export const endSession = (sessionId) => Session.deleteOne({ _id: sessionId });
 /** Every device of one person. */
 export const endSessions = (audience, subject) => Session.deleteMany({ audience, subject: String(subject) });
+
+/** Where one person is signed in, latest first. */
+export async function listSessions(audience, subject, currentId) {
+  const list = await Session.find({ audience, subject: String(subject), expiresAt: { $gt: new Date() } }).sort({ lastUsedAt: -1 }).lean();
+  return list.map((s) => ({ id: s._id, device: s.device, createdAt: s.createdAt, lastUsedAt: s.lastUsedAt, expiresAt: s.expiresAt, current: s._id.equals(currentId) }));
+}
 
 function readToken(req, audience) {
   const [scheme, token] = (req.headers.authorization || '').split(' ');

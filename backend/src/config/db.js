@@ -8,9 +8,11 @@ export const isLocalDb = /^(127\.0\.0\.1|localhost)(:|$)/.test(address ?? '');
 /** For the log: never the user name or password. */
 export const dbLabel = `${isLocalDb ? 'local' : 'remote'} database "${name || 'merawall'}" on ${address}`;
 
+/** An address copied from Atlas has no database name, and MongoDB would then quietly use one called "test". */
+export const dbOptions = name ? {} : { dbName: 'merawall' };
+
 export async function connectDb(uri = env.mongoUri, { waitMs = 10_000 } = {}) {
-  // An address copied from Atlas has no database name, and MongoDB would then quietly use one called "test".
-  await mongoose.connect(uri, { serverSelectionTimeoutMS: waitMs, ...(uri === env.mongoUri && !name && { dbName: 'merawall' }) });
+  await mongoose.connect(uri, { serverSelectionTimeoutMS: waitMs, ...(uri === env.mongoUri && dbOptions) });
   // Unique indexes guard against duplicates, so they must exist before traffic.
   await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
 }

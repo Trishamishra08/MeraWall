@@ -21,6 +21,8 @@
     "build:api": "node scripts/build.js --mode api",
     "preview": "node scripts/dev.js --built",
     "seed": "npm run seed -w backend",
+    "sessions": "npm run sessions -w backend",
+    "backup": "npm run backup -w backend",
     "media:upload": "npm run media:upload -w backend",
     "super-admin": "npm run super-admin -w backend --",
     "lead:status": "npm run lead:status -w backend --",
