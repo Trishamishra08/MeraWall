@@ -32,6 +32,3 @@ logs/
 .DS_Store
 Thumbs.db
 desktop.ini
-
-# Loose copy of docs/requirements/mera-wall-requirements.md
-Pasted markdown*.md
