@@ -37,7 +37,7 @@ const started = new Map();
 function start({ name }) {
   if (!started.has(name)) {
     started.set(name, createServer({
-      configFile: path.join(root, 'apps', name, 'vite.config.js'), mode, appType: 'spa', clearScreen: false, server: { middlewareMode: true, hmr: { server } },
+      configFile: path.join(root, 'frontend', name, 'vite.config.js'), mode, appType: 'spa', clearScreen: false, server: { middlewareMode: true, hmr: { server } },
     }));
   }
   return started.get(name);
@@ -52,7 +52,7 @@ app.use((req, res, next) => {
 
 for (const client of APPS) {
   if (built) {
-    const dist = path.join(root, 'apps', client.name, 'dist');
+    const dist = path.join(root, 'frontend', client.name, 'dist');
     app.use(client.base, express.static(dist), (req, res, next) => (req.accepts('html') ? res.sendFile(path.join(dist, 'index.html')) : next()));
   } else {
     app.use(async (req, res, next) => {
@@ -63,7 +63,7 @@ for (const client of APPS) {
 }
 
 server.on('error', (err) => {
-  console.error(err.code === 'EADDRINUSE' ? `Port ${port} is already in use. Close the other Mera Wall window, or change PORT in .env.` : err);
+  console.error(err.code === 'EADDRINUSE' ? `Port ${port} is already in use. Close the other Mera Wall window, or change PORT in frontend/.env.` : err);
   process.exit(1);
 });
 server.listen(port, () => {

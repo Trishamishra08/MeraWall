@@ -1,4 +1,4 @@
-/** App settings from .env. vite.config.js has already checked the mode. */
+/** App settings from frontend/.env. vite.config.js has already checked the mode. */
 export const env = Object.freeze({
   isDemo: import.meta.env.VITE_DATA_MODE === 'demo',
   apiUrl: (import.meta.env.VITE_API_URL || '').replace(/\/$/, ''),
