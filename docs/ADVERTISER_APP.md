@@ -22,6 +22,20 @@ Price Pending → Price Sent → Confirmed → Ad Live → Completed. A request 
 - Other open requests for that wall are closed, and those advertisers are told.
 - A confirmed booking can only be cancelled by the Mera Wall team. If it was paid, the invoice becomes "Refund Due".
 
+## API for the mobile app
+
+All paths start with `/api/v1` and need an advertiser token.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/advertiser/walls?page=1&limit=20` | One page of walls: `items`, `page`, `limit`, `total`, `hasMore`. At most 50 per page |
+| GET | `/advertiser/cities` | Cities with free walls and how many each has |
+| DELETE | `/advertiser/profile` | Delete the account. Refused while a booking is confirmed or money is open |
+
+The paged list also takes `q`, `city`, `wallType`, `adMedium`, `facing`, `minArea`, `maxArea` and `saved=true`. Without `page` the answer is the whole list, as the web app uses it.
+
+A deleted account loses its name, numbers and messages. Bookings and invoices stay for the accounts, marked "Deleted account".
+
 ## Privacy
 
 The advertiser never sees the owner's name, phone, address, exact location or rent.

@@ -57,6 +57,7 @@ All paths start with `/api/v1`. Everything except sign-in and content needs an o
 | POST | `/owner/auth/otp/request` | Send OTP |
 | POST | `/owner/auth/otp/verify` | Sign in |
 | GET, PUT | `/owner/profile` | Read or change profile |
+| DELETE | `/owner/profile` | Delete the account. Refused while a wall is booked or rent is due |
 | GET | `/owner/walls` | List my walls |
 | GET | `/owner/walls/summary` | Home counts and rent |
 | GET | `/owner/walls/:leadId` | One wall with tracking |
@@ -70,7 +71,7 @@ All paths start with `/api/v1`. Everything except sign-in and content needs an o
 ## Before launch
 
 - [ ] Connect an SMS provider in `backend/src/integrations/sms.js`. Today the OTP is shown on screen.
-- [ ] Connect cloud storage in `backend/src/integrations/storage.js`. Today files are saved on the server's disk.
+- [x] Cloud storage: Cloudinary, set in `backend/.env`.
 - [ ] Package for Play Store and App Store.
 - [ ] Send notifications by WhatsApp, SMS and push. Today they appear inside the app only.
 - [ ] Have the FAQ answers checked by the business.

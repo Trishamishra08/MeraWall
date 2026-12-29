@@ -150,7 +150,8 @@ This table is defined in `packages/shared/src/roles.js` and checked by the backe
 | --- | --- |
 | owners, advertisers | Mobile (unique), name, contact and company details |
 | staff, branches | Team members with role and branch; districts of each branch |
-| signin_otps | Hashed code, tries, expiry; removed automatically |
+| signin_otps, signin_otp_counts | Hashed code, tries, expiry; how many codes a number was sent this hour. Removed automatically |
+| sessions | One record per sign-in: person, device, last use, hash of the token's id. Removed at sign-out or after 30 days |
 | leads | Wall details, address, location, media, status, history, visit report, agreement |
 | bookings, invoices | Advertiser requests, prices, posted photo; money due from advertisers |
 | payments | Rent paid or due to an owner |
@@ -162,10 +163,12 @@ This table is defined in `packages/shared/src/roles.js` and checked by the backe
 
 ## 7. Security
 
-- OTP sign-in: 5-minute expiry, 5 tries, 30-second resend gap, single use, stored hashed, limits per IP address.
+- OTP sign-in: 5-minute expiry, 5 tries, 30-second resend gap, single use, stored hashed, at most 10 an hour per number, limits per IP address.
+- A login token (JWT) works only while its session is in the database. Signing out, blocking, switching off staff, changing a staff number and deleting an account end it at once. The token itself is never stored.
+- `POST /<area>/auth/logout` ends one sign-in, `/auth/logout-all` ends it on every device.
 - Uploads are recognised by their actual contents, not the file name. Photos up to 10 MB, video up to 50 MB.
 - The API checks every form again, whatever the app already checked.
-- The backend will not start in production without a strong secret, a database address and a real SMS provider.
+- The backend never starts without a strong `JWT_SECRET`. In production it also needs a database address, the allowed websites and a real SMS provider.
 - Photo links use long random names. Anyone who has a link can open it.
 
 ## 8. Technology
@@ -175,7 +178,7 @@ This table is defined in `packages/shared/src/roles.js` and checked by the backe
 | Clients | React, Vite, Tailwind | Same stack as Jaipurio |
 | Backend | Node.js, Express | Named in the architecture brief |
 | Database | MongoDB | Named in the brief; suits wall records with media and history |
-| Files | Local disk now, Cloudinary or S3 later | Replace one driver in `integrations/storage.js` |
+| Files | Cloudinary, or local disk for development | Chosen by `STORAGE_DRIVER`. `npm run media:upload` copies local files to Cloudinary |
 
 ## 9. Requirement map
 
@@ -194,7 +197,7 @@ This table is defined in `packages/shared/src/roles.js` and checked by the backe
 ## 10. Before launch
 
 1. SMS provider for OTP: `backend/src/integrations/sms.js`. The backend refuses to start in production without one.
-2. Cloud storage for photos and video: `backend/src/integrations/storage.js`.
+2. `STORAGE_DRIVER=cloudinary` and `CLOUDINARY_URL` on the server.
 3. Hosting, domain, HTTPS and a daily database backup.
 4. `npm run super-admin` once, then add branches and staff in the Super Admin Panel.
 5. Optional: automatic WhatsApp messages, push notifications, a payment gateway, store packages for both apps.
