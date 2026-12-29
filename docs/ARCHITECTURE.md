@@ -189,7 +189,7 @@ This table is defined in `packages/shared/src/roles.js` and checked by the backe
 | Duplicate check | Backend, shown in the Admin Panel |
 | New Wall Leads, assignment, remarks, inventory, publish / unpublish | Admin Panels |
 | Available and booked walls | Public Website, Advertiser App |
-| CMS: banners, FAQs, blogs, testimonials, cities | Admin Panels, Website Content |
+| CMS: banners, texts, pictures, fonts, policies, FAQs, blogs, testimonials, cities | Admin Panels, Website and Apps |
 | Reports, Excel and CSV export | Admin Panels |
 | WhatsApp | Chat links everywhere. Automatic messages need a provider |
 | SMS, email, push | Need a provider; alerts appear inside the apps and panels today |

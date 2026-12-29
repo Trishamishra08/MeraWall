@@ -65,7 +65,7 @@ All paths start with `/api/v1`. Everything except sign-in and content needs an o
 | GET | `/owner/notifications` | List notifications |
 | POST | `/owner/notifications/read` | Mark all as read |
 | GET | `/owner/payments` | Payments and totals |
-| GET | `/content/owner-app` | Announcement bar, support numbers, FAQs, services, cities, testimonials, news |
+| GET | `/content/owner-app` | Announcement bar, texts, pictures, font, names of the policies, support numbers, FAQs, services, cities, testimonials, news |
 | GET | `/public/walls?list=booked` | Booked walls on Home |
 
 ## Before launch

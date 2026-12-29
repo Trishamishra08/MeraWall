@@ -6,8 +6,12 @@ import { enquiries } from './team.js';
 
 export async function readContent(store) {
   const saved = await store.one('content', { key: 'site' });
-  const content = { ...WEBSITE_CONTENT, ...saved?.data };
-  return { ...content, logo: store.mediaUrl(content.logo) ?? '', banner: { ...content.banner, image: store.mediaUrl(content.banner.image) ?? '' } };
+  const data = saved?.data;
+  // Merged part by part, so content saved by an older version still gets what was added later.
+  const content = { ...WEBSITE_CONTENT, ...data, texts: { ...WEBSITE_CONTENT.texts, ...data?.texts }, pictures: { ...WEBSITE_CONTENT.pictures, ...data?.pictures }, fonts: { ...WEBSITE_CONTENT.fonts, ...data?.fonts } };
+  const url = (key) => store.mediaUrl(key) ?? '';
+  const pictures = Object.fromEntries(Object.keys(WEBSITE_CONTENT.pictures).map((key) => [key, url(content.pictures[key])]));
+  return { ...content, logo: url(content.logo), pictures, banner: { ...content.banner, image: url(content.banner.image) } };
 }
 export const readSettings = async (store) => ({ ...DEFAULT_SETTINGS, ...(await store.one('content', { key: 'settings' }))?.data });
 
@@ -81,7 +85,12 @@ export function siteRoutes(ctx) {
         if (kept && value === store.mediaUrl(kept)) return kept;
         return store.savePhoto(parse(photoSchema, value));
       };
-      const data = { ...v, logo: await picture(v.logo, now?.logo), banner: { ...v.banner, image: await picture(v.banner.image, now?.banner?.image) } };
+      const [logo, image, ...others] = await Promise.all([
+        picture(v.logo, now?.logo), picture(v.banner.image, now?.banner?.image), ...Object.entries(v.pictures).map(async ([key, value]) => [key, await picture(value, now?.pictures?.[key])]),
+      ]);
+      // Only changed texts are stored, so a better original text still reaches the others.
+      const texts = Object.fromEntries(Object.entries(v.texts).filter(([key, value]) => value !== WEBSITE_CONTENT.texts[key]));
+      const data = { ...v, texts, policies: v.policies ?? now?.policies ?? WEBSITE_CONTENT.policies, logo, banner: { ...v.banner, image }, pictures: Object.fromEntries(others) };
       await saveDoc(store, 'site', data);
       await ctx.log(actor, 'Updated website content', 'Website');
       return readContent(store);

@@ -1,11 +1,4 @@
 import { BadgeCheck, House, IndianRupee } from 'lucide-react';
-import { PhotoBanner } from '@merawall/client';
-import image from '../../assets/login-welcome.jpg';
+import { PhotoBanner, OWNER_PICTURES } from '@merawall/client';
 
-const POINTS = [
-  { icon: House, text: 'Register Your Wall' },
-  { icon: BadgeCheck, text: 'We Verify It' },
-  { icon: IndianRupee, text: 'Earn Rent' },
-];
-
-export const WelcomeBanner = () => <PhotoBanner image={image} label="Welcome to Mera Wall" title={['Your Wall,', 'Your Income']} points={POINTS} />;
+export const WelcomeBanner = () => <PhotoBanner picture="ownerWelcome" builtIn={OWNER_PICTURES} text="o.welcome" icons={[House, BadgeCheck, IndianRupee]} />;

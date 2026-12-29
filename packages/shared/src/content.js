@@ -1,11 +1,5 @@
-/** Default app content, until the CMS stores it. Used by the API and by the app before it loads. */
-export const HOW_IT_WORKS = [
-  { title: 'Register your wall', text: 'Add wall details, photos, location and the rent you expect. You get a Lead ID.' },
-  { title: 'We contact and visit you', text: 'Our team calls you, then a field executive visits the wall.' },
-  { title: 'We verify', text: 'Photos, location and ownership are checked before approval.' },
-  { title: 'Sign the agreement', text: 'After the agreement, your wall is listed for advertisers.' },
-  { title: 'Get booked and earn', text: 'You are told when your wall is booked, the ad is posted and payment is due.' },
-];
+/** What the website and both apps show until the admin changes it. */
+import { DEFAULT_POLICIES, DEFAULT_TEXTS, FONT_PLACES, PICTURE_KEYS } from './texts.js';
 
 export const OWNER_APP_CONTENT = {
   ticker: ['Earn from Your Wall Space', 'Register Today', 'Verified Advertisers'],
@@ -19,10 +13,14 @@ export const OWNER_APP_CONTENT = {
   ],
 };
 
-/** Everything the CMS can change. */
+/** Everything the CMS can change. A picture that is '' shows the built-in one. */
 export const WEBSITE_CONTENT = {
   banner: { line1: 'Turn Your', line2: 'Empty Wall into', highlight: 'Advertising Space', button: 'Register Your Wall', image: '' },
   logo: '',
+  pictures: Object.fromEntries(PICTURE_KEYS.map((key) => [key, ''])),
+  texts: DEFAULT_TEXTS,
+  fonts: Object.fromEntries(Object.keys(FONT_PLACES).map((place) => [place, { heading: '', body: '' }])),
+  policies: DEFAULT_POLICIES,
   testimonials: [],
   posts: [],
   cities: ['Jaipur', 'Udaipur', 'Kota', 'Ajmer', 'Indore'],
@@ -49,7 +47,15 @@ export const WEBSITE_CONTENT = {
   ],
 };
 
-const shared = (c) => ({ ticker: c.ticker, support: c.support, logo: c.logo, cities: c.cities, services: c.services, testimonials: c.testimonials, posts: c.posts });
+/** Only what a place needs, and nothing that is still hidden. */
+const only = (group, keep) => Object.fromEntries(Object.entries(group).filter(([key]) => keep(key)));
+const published = (c) => c.policies.filter((p) => p.published);
+const shared = (c, letter, pictures) => ({
+  ticker: c.ticker, support: c.support, logo: c.logo, cities: c.cities, services: c.services, testimonials: c.testimonials, posts: c.posts,
+  texts: only(c.texts, (key) => key.startsWith(`${letter}.`) || key.startsWith('s.')), pictures: only(c.pictures, (key) => key === 'login' || pictures.test(key)),
+  policies: published(c).map(({ id, title }) => ({ id, title })),
+});
+export const toWebsiteContent = (c) => ({ ...c, policies: published(c), fonts: c.fonts.website, texts: only(c.texts, (key) => /^[ws]\./.test(key)), pictures: only(c.pictures, (key) => !/^(owner|adv[LS]|login)/.test(key)) });
 /** The Owner App shows part of the same content, so one edit reaches both. */
-export const toOwnerAppContent = (c) => ({ ...shared(c), faqs: c.ownerFaqs, banner: c.banner });
-export const toAdvertiserAppContent = (c) => ({ ...shared(c), faqs: c.advertiserFaqs });
+export const toOwnerAppContent = (c) => ({ ...shared(c, 'o', /^owner/), faqs: c.ownerFaqs, banner: c.banner, fonts: c.fonts.ownerApp });
+export const toAdvertiserAppContent = (c) => ({ ...shared(c, 'a', /^adv[LS]/), faqs: c.advertiserFaqs, fonts: c.fonts.advertiserApp });

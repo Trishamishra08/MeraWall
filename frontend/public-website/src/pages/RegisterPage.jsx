@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { links, OtpForm, WallForm, useContent, useSession, whatsappLink } from '@merawall/client';
+import { links, OtpForm, WallForm, useContent, useSession, useText, whatsappLink } from '@merawall/client';
 import { Card, ErrorState, Spinner, WhatsAppIcon, buttonClass } from '@merawall/ui';
 import { Page } from '../layout/Page.jsx';
 
@@ -22,6 +22,7 @@ function Done({ lead, onAnother }) {
 export function RegisterPage() {
   const { status, error, refresh, owner, signOut } = useSession();
   const { support } = useContent();
+  const t = useText();
   const navigate = useNavigate();
   const [lead, setLead] = useState(null);
 
@@ -35,8 +36,8 @@ export function RegisterPage() {
         <OtpForm>
           {(sent, mobile) => (
             <>
-              <h2 className="text-center font-heading text-xl font-semibold text-brand-dark">{sent ? 'Enter the OTP' : 'First, confirm your mobile number'}</h2>
-              <p className="mb-5 mt-1 text-center text-xs text-ink-soft">{sent ? `We sent a 6-digit code to +91 ${mobile}.` : 'We use it to contact you and to show your request in the Owner App.'}</p>
+              <h2 className="text-center font-heading text-xl font-semibold text-brand-dark">{sent ? 'Enter the OTP' : t('w.register.otp')}</h2>
+              <p className="mb-5 mt-1 text-center text-xs text-ink-soft">{sent ? `We sent a 6-digit code to +91 ${mobile}.` : t('w.register.otpText')}</p>
             </>
           )}
         </OtpForm>
@@ -60,7 +61,7 @@ export function RegisterPage() {
     );
   }
   return (
-    <Page title="Register Your Wall" text="Tell us about your wall, add photos and its location. You get a Lead ID straight away.">
+    <Page title={t('w.register.title')} text={t('w.register.text')}>
       <div>
         {body}
         {!lead && <p className="mt-5 text-center"><a href={whatsappLink(support.whatsapp, 'Hello Mera Wall, I need help registering my wall.')} target="_blank" rel="noreferrer" className={buttonClass('ghost')}><WhatsAppIcon size={18} /> Need help? Chat on WhatsApp</a></p>}

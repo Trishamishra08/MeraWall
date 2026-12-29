@@ -11,8 +11,8 @@ export default {
         leaf: { DEFAULT: '#6B8F5E', light: '#82977A', rule: '#C4B5A0', title: '#3F261B' },
       },
       fontFamily: {
-        heading: ['"Playfair Display Variable"', 'Georgia', 'serif'],
-        body: ['Poppins', '"DM Sans Variable"', 'system-ui', 'sans-serif'],
+        heading: ['var(--font-heading, "Playfair Display Variable")', 'Georgia', 'serif'],
+        body: ['var(--font-body, Poppins)', '"DM Sans Variable"', 'system-ui', 'sans-serif'],
       },
       boxShadow: { card: '0 2px 8px -2px rgba(111, 36, 29, 0.08)', bar: '0 -4px 18px rgba(117, 27, 37, 0.08)' },
     },

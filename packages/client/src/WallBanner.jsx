@@ -2,7 +2,7 @@ import { ArrowRight, Coins, MapPin, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useContent } from './content.jsx';
 import { Logo } from './Logo.jsx';
-import background from './assets/home-banner.webp';
+import { designPhoto } from './built-in-pictures.js';
 
 const POINTS = [
   { icon: Coins, lines: ['Earn', 'Monthly Income'] },
@@ -13,7 +13,7 @@ const POINTS = [
 const CORNERS = ['left-0 top-0 border-l-2 border-t-2', 'right-0 top-0 border-r-2 border-t-2', 'bottom-0 left-0 border-b-2 border-l-2', 'bottom-0 right-0 border-b-2 border-r-2'];
 
 /**
- * Lies on the wall in the photo. The numbers follow the wall panel in home-banner.webp: its base is level and
+ * Lies on the wall in the photo. The numbers follow the wall panel in wall-banner.webp: its base is level and
  * its top falls away to the left. If the photo changes, set them again. cqw = 1% of the banner width.
  */
 function AdOnWall() {
@@ -33,13 +33,13 @@ function AdOnWall() {
   );
 }
 
-/** Banner of the Owner App with the text from Website Content. Everything scales with its width. */
+/** Banner of the Owner App with the text from Website and Apps. Everything scales with its width. */
 export function WallBanner({ to }) {
   const { banner } = useContent();
   return (
     <Link to={to} className="relative block aspect-[2/1] overflow-hidden bg-[#FBF1EA] [container-type:inline-size]">
       <div className="absolute inset-x-0 top-1/2 aspect-[2/1] -translate-y-1/2">
-        <img src={banner.image || background} alt="" width="1774" height="887" className="size-full object-cover" />
+        <img src={banner.image || designPhoto('wall-banner.webp')} alt="" width="1774" height="887" className="size-full object-cover" />
         {!banner.image && <AdOnWall />}
       </div>
       {/* Any photo may be uploaded, so keep the text readable on it. */}

@@ -8,5 +8,5 @@ export default {
     sand: { light: 'transparent' },
     leaf: { DEFAULT: 'transparent', light: 'transparent', rule: 'transparent', title: '#2B1E1A' },
   },
-  fontFamily: { heading: ['Poppins', 'system-ui', 'sans-serif'] },
+  fontFamily: { heading: ['var(--font-heading, Poppins)', 'system-ui', 'sans-serif'] },
 };

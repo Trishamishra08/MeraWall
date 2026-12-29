@@ -70,7 +70,7 @@ See it: `npm run sessions` lists all sign-ins. `node backend/scripts/sessions.js
 | GET | `/public/walls` | Listed walls. `?list=available` or `?list=booked` |
 | GET | `/public/walls/:wallId` | One listed wall, without owner details |
 | POST | `/public/enquiries` | Contact and advertiser forms |
-| GET | `/content/website` | Banner, logo, about, services, FAQs, testimonials, news, cities |
+| GET | `/content/website` | Banner, logo, texts, pictures, font, published policies, about, services, FAQs, testimonials, news, cities |
 | GET | `/content/owner-app` | The part the Owner App shows |
 | GET | `/content/advertiser-app` | The part the Advertiser App shows |
 

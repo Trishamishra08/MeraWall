@@ -266,6 +266,18 @@ test('content and settings: edits go live, bad pictures and closed registration 
   const saved = await ok('/admin/content', { token: T.admin, method: 'PUT', json: content });
   assert.match(saved.banner.image, /^\/media\//);
   assert.equal((await ok('/admin/content', { token: T.admin, method: 'PUT', json: saved })).banner.image, saved.banner.image);
+  // Website pictures: one place at a time, kept when saved again, and back to the built-in one.
+  const site = await ok('/admin/content', { token: T.admin, method: 'PUT', json: { ...saved, pictures: { ...saved.pictures, about: PHOTO } } });
+  assert.match(site.pictures.about, /^\/media\//);
+  assert.equal(site.pictures.news, '');
+  assert.equal(site.banner.image, saved.banner.image);
+  assert.equal((await ok('/content/website')).pictures.about, site.pictures.about);
+  assert.equal((await fetch(base + site.pictures.about)).status, 200);
+  assert.equal((await ok('/admin/content', { token: T.admin, method: 'PUT', json: site })).pictures.about, site.pictures.about);
+  const notPhoto = `data:image/jpeg;base64,${Buffer.from('<script>alert(1)</script>').toString('base64')}`;
+  for (const about of ['https://evil.example/x.png', notPhoto]) assert.equal((await call('/admin/content', { token: T.admin, method: 'PUT', json: { ...site, pictures: { about } } })).status, 400);
+  assert.equal((await call('/admin/content', { token: T.manager, method: 'PUT', json: site })).status, 403);
+  assert.equal((await ok('/admin/content', { token: T.admin, method: 'PUT', json: { ...site, pictures: { ...site.pictures, about: '' } } })).pictures.about, '');
   assert.equal((await ok('/content/website')).support.phone, '9811111111');
   assert.equal((await ok('/content/owner-app')).support.phone, '9811111111');
   assert.equal((await call('/admin/content', { token: T.admin, method: 'PUT', json: { ...content, logo: 'https://evil.example/x.png' } })).status, 400);
@@ -273,6 +285,30 @@ test('content and settings: edits go live, bad pictures and closed registration 
   await ok('/super-admin/settings', { token: T.super, method: 'PUT', json: settings });
   await assert.rejects(register(T.owner, { lengthFt: 60 }), /paused/);
   await ok('/super-admin/settings', { token: T.super, method: 'PUT', json: { ...settings, registrationOpen: true } });
+});
+
+test('texts, fonts and policies: the public sees the changes, never a hidden policy', async () => {
+  const put = (json) => call('/admin/content', { token: T.admin, method: 'PUT', json });
+  const now = await ok('/admin/content', { token: T.admin });
+  assert.equal(now.policies.length, 3);
+  assert.deepEqual((await ok('/content/website')).policies, []);
+  const [privacy, ...rest] = now.policies;
+  const next = await ok('/admin/content', { token: T.admin, method: 'PUT', json: {
+    ...now, texts: { ...now.texts, 'w.slide2.line1': 'We Check', 'o.banner.line1': 'Rent Your Wall', 'a.slide1.label': '' },
+    fonts: { ...now.fonts, website: { heading: 'playfair', body: '' } }, policies: [{ ...privacy, published: true }, ...rest],
+  } });
+  assert.equal(next.texts['a.slide1.label'], WEBSITE_CONTENT.texts['a.slide1.label']);
+  const [web, owner, brand] = await Promise.all(['website', 'owner-app', 'advertiser-app'].map((app) => ok(`/content/${app}`)));
+  assert.equal(web.texts['w.slide2.line1'], 'We Check');
+  assert.equal(web.texts['o.banner.line1'], undefined);
+  assert.equal(owner.texts['o.banner.line1'], 'Rent Your Wall');
+  assert.equal(web.fonts.heading, 'playfair');
+  assert.equal(brand.fonts.heading, '');
+  assert.deepEqual(web.policies.map((p) => p.id), ['privacy']);
+  assert.deepEqual(owner.policies, [{ id: 'privacy', title: privacy.title }]);
+  assert.doesNotMatch(JSON.stringify([web, owner, brand]), /After you accept the price/);
+  const bad = [{ fonts: { website: { heading: 'comic', body: '' } } }, { texts: { ...now.texts, 'o.banner.line1': 'x'.repeat(19) } }, { policies: [privacy, privacy] }, { policies: [{ ...privacy, id: '../x' }] }];
+  for (const part of bad) assert.equal((await put({ ...now, ...part })).status, 400, Object.keys(part)[0]);
 });
 
 test('reports, dashboard, activity and enquiries', async () => {

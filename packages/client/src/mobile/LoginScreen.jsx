@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { OtpForm } from '../auth/OtpForm.jsx';
+import { useText } from '../content.jsx';
+import { PolicyLinks } from '../PolicyLinks.jsx';
 import { Logo } from '../Logo.jsx';
 import { useSession } from '../session.jsx';
 import { BannerSlider } from './BannerSlider.jsx';
@@ -44,15 +46,16 @@ function Curve({ banner }) {
 }
 
 /**
- * Serves /login and /signup. Both use the OTP; signing up also asks for `signUp`: { title, text, fields }.
+ * Serves /login and /signup. Both use the OTP; signing up also asks for the fields in `signUp`. `texts`: 'o' or 'a', the app's part of TEXTS.
  * Several `banners` become a slider. All need a 5:3 picture, like LoginBanner.
  */
-export function LoginScreen({ title, text, signUp, banners = STANDARD }) {
+export function LoginScreen({ texts, signUp, banners = STANDARD }) {
   const { status } = useSession();
+  const t = useText();
   const location = useLocation();
   const [banner, setBanner] = useState(0);
   const joining = location.pathname === '/signup';
-  const heading = joining ? signUp : { title, text };
+  const heading = `${texts}.${joining ? 'signup' : 'login'}`;
   if (status === 'signedIn') return <Navigate to={location.state?.from ?? '/'} replace />;
   return (
     <div className="flex min-h-dvh flex-col bg-white">
@@ -62,7 +65,7 @@ export function LoginScreen({ title, text, signUp, banners = STANDARD }) {
         <div className="mx-auto max-w-sm">
           <OtpForm
             large
-            signUp={joining ? signUp.fields : undefined}
+            signUp={joining ? signUp : undefined}
             below={(
               <p className="mt-4 text-center text-[13px] text-ink-soft">
                 {joining ? 'Already have an account?' : 'New to Mera Wall?'}{' '}
@@ -72,11 +75,12 @@ export function LoginScreen({ title, text, signUp, banners = STANDARD }) {
           >
             {(sent, mobile) => (
               <>
-                <h1 className="text-center font-heading text-[22px] font-semibold text-brand-dark">{sent ? 'Enter the OTP' : heading.title}</h1>
-                <p className="mb-5 mt-1 text-center text-xs text-ink-soft">{sent ? `We sent a 6-digit code to +91 ${mobile}.` : heading.text}</p>
+                <h1 className="text-center font-heading text-[22px] font-semibold text-brand-dark">{sent ? 'Enter the OTP' : t(`${heading}.title`)}</h1>
+                <p className="mb-5 mt-1 text-center text-xs text-ink-soft">{sent ? `We sent a 6-digit code to +91 ${mobile}.` : t(`${heading}.text`)}</p>
               </>
             )}
           </OtpForm>
+          <PolicyLinks className="mt-3" />
         </div>
       </main>
     </div>

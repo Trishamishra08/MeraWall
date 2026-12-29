@@ -18,14 +18,10 @@ import { AppLayout, ContentProvider, LoginBanner, LoginScreen, NotificationsPage
 import { useNav } from './nav.js';
 
 const LOGIN_BANNERS = [<WelcomeBanner key="welcome" />, <LoginBanner key="blue" />, <OwnerLoginBanner key="purple" />];
-const SIGN_UP = {
-  title: 'Create Your Account',
-  text: 'Register your wall and follow every step.',
-  fields: [
-    { key: 'name', label: 'Your name', icon: User, autoComplete: 'name', max: 80 },
-    { key: 'city', label: 'City', icon: MapPin, autoComplete: 'address-level2', max: 60 },
-  ],
-};
+const SIGN_UP = [
+  { key: 'name', label: 'Your name', icon: User, autoComplete: 'name', max: 80 },
+  { key: 'city', label: 'City', icon: MapPin, autoComplete: 'address-level2', max: 60 },
+];
 
 export function App() {
   const { pathname } = useLocation();
@@ -36,7 +32,7 @@ export function App() {
     <ContentProvider path="/content/owner-app" initial={toOwnerAppContent(WEBSITE_CONTENT)}>
       <div className="relative mx-auto min-h-dvh max-w-[480px] bg-cream shadow-card">
         <Routes>
-          {['/login', '/signup'].map((path) => <Route key={path} path={path} element={<LoginScreen title="Welcome, Wall Owner!" text="Turn your empty wall into earning space." signUp={SIGN_UP} banners={LOGIN_BANNERS} />} />)}
+          {['/login', '/signup'].map((path) => <Route key={path} path={path} element={<LoginScreen texts="o" signUp={SIGN_UP} banners={LOGIN_BANNERS} />} />)}
           <Route element={<SignedInOnly />}>
             <Route path="/walls/new" element={<AddWallPage />} />
             <Route element={<AppLayout ticker={false} />}>
@@ -52,7 +48,7 @@ export function App() {
               <Route path="/how-it-works" element={<HowItWorksPage />} />
               <Route path="/notifications" element={<NotificationsPage empty="Updates about your walls and payments will show here." />} />
               <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/support" element={<SupportPage text="Talk to the Mera Wall team about your walls, visits or payments." />} />
+              <Route path="/support" element={<SupportPage text="o.help" />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

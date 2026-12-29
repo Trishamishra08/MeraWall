@@ -5,7 +5,7 @@
 
 /* Plain Poppins titles and a white page, in place of the serif titles and cream page of the apps. */
 body { background: #fff; }
-.font-heading { font-family: Poppins, system-ui, sans-serif; }
+.font-heading { font-family: var(--font-heading, Poppins), system-ui, sans-serif; }
 
 /* Header height: moving strip 28px + menu 60px. Photos at the top of a page lie behind it. */
 :root { --header: 88px; }

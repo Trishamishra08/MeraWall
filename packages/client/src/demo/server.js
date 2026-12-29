@@ -4,7 +4,7 @@
  */
 import {
   LEAD_STATUS, LEAD_STATUS_META, PHOTO_SLOTS, PUBLIC_LISTS, PUBLIC_STATUSES, buildTimeline, createLeadSchema, enquirySchema, isListed, leadMessage, publicWallFields,
-  loginSchema, requestOtpSchema, summarizeWalls, toAdvertiserAppContent, toOwnerAppContent, updateOwnerSchema, verifyOtpSchema, fieldErrors,
+  loginSchema, requestOtpSchema, summarizeWalls, toAdvertiserAppContent, toOwnerAppContent, toWebsiteContent, updateOwnerSchema, verifyOtpSchema, fieldErrors,
 } from '@merawall/shared';
 import { Refusal, createPlatform } from '@merawall/platform';
 import { seedAdvertiser, seedOwner } from './seed.js';
@@ -149,7 +149,7 @@ async function route({ path: full, method, body, token }) {
   const query = Object.fromEntries(url.searchParams);
   if (area === 'content') {
     const content = await platform.content();
-    return { '/owner-app': toOwnerAppContent(content), '/advertiser-app': toAdvertiserAppContent(content), '/website': content }[rest];
+    return { '/owner-app': toOwnerAppContent(content), '/advertiser-app': toAdvertiserAppContent(content), '/website': toWebsiteContent(content) }[rest];
   }
   if (area === 'public') return publicRoute(method, rest, query, body);
   if (rest === '/auth/login' && PANELS.includes(area)) {

@@ -2,7 +2,7 @@ import { Buildings, CalendarCheck, ChatsCircle, CheckCircle, ClockCountdown, Cur
 import { ArrowRight, CalendarDays, CircleHelp, Heart, Search, SlidersHorizontal, User } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BOOKING_STATUS as B } from '@merawall/shared';
-import { AppHeader, BookedWalls, Greeting, Help, Highlights, News, Services, Steps, Testimonials, mediaUrl, useApi, useSession } from '@merawall/client';
+import { AppHeader, BookedWalls, Greeting, Help, Highlights, News, Services, Steps, Testimonials, mediaUrl, useApi, useSession, useText } from '@merawall/client';
 import { Card, ErrorState, Spinner } from '@merawall/ui';
 import { BookingCard } from '../BookingCard.jsx';
 import { LocationButton, useCity } from '../location.jsx';
@@ -34,19 +34,8 @@ const ROADS = [
   { value: 'MARKET', icon: ShoppingBag, label: 'Market', color: 'bg-[#FEEBDF] text-[#C94A0C]' },
 ];
 
-const BOOKING_STEPS = [
-  { icon: Wall, title: 'Choose a wall', text: 'Look by city, road, size and type of advertisement.' },
-  { icon: PaperPlaneTilt, title: 'Ask for the price', text: 'Send your start date and number of months.' },
-  { icon: CheckCircle, title: 'Accept and reserve', text: 'The wall is reserved for you as soon as you accept our price.' },
-  { icon: Megaphone, title: 'Your ad goes live', text: 'You see a photo of your advertisement on the wall in your booking.' },
-];
-
-const REASONS = [
-  { icon: SealCheck, label: 'Verified Walls', text: 'Our team visits and checks a wall before it is listed.', color: 'bg-[#E2F6E9] text-[#1B7F3B]' },
-  { icon: CurrencyInr, label: 'Price First', text: 'You pay only after you accept the price.', color: 'bg-[#FEF3DC] text-[#94650A]' },
-  { icon: Path, label: 'Track Every Step', text: 'Follow your booking from request to live.', color: 'bg-[#E3F0FD] text-[#1565C0]' },
-  { icon: ChatsCircle, label: 'WhatsApp Support', text: 'Ask our team about any wall or booking.', color: 'bg-[#EEE6FD] text-[#5E22A8]' },
-];
+const BOOKING_STEPS = [Wall, PaperPlaneTilt, CheckCircle, Megaphone];
+const REASONS = [[SealCheck, 'bg-[#E2F6E9] text-[#1B7F3B]'], [CurrencyInr, 'bg-[#FEF3DC] text-[#94650A]'], [Path, 'bg-[#E3F0FD] text-[#1565C0]'], [ChatsCircle, 'bg-[#EEE6FD] text-[#5E22A8]']];
 
 function WallSearch() {
   const navigate = useNavigate();
@@ -133,6 +122,7 @@ export function HomePage() {
   const { user } = useSession();
   const walls = useApi('~/walls');
   const bookings = useApi('~/bookings');
+  const t = useText();
   const quoted = bookings.data?.find((b) => b.status === B.QUOTED);
   const [city, setCity] = useCity();
   const here = walls.data?.filter((w) => !city || w.city === city) ?? [];
@@ -140,10 +130,10 @@ export function HomePage() {
   const firstName = user.name?.trim().split(/\s+/)[0] || user.company || 'Advertiser';
   const cities = Object.entries(Object.groupBy(walls.data ?? [], (w) => w.city)).sort((a, b) => b[1].length - a[1].length).slice(0, 6);
   const messages = [
-    { title: `Hello, ${firstName} 👋`, text: 'Find the right wall for your brand' },
+    { title: t('a.hello1.title', { name: firstName }), text: t('a.hello1.text') },
     ...(here.length > 0 ? [{ title: `${here.length} ${here.length === 1 ? 'Wall' : 'Walls'} Ready to Book 📍`, text: city ? `Free right now in ${city}` : 'Free right now in all cities' }] : []),
-    { title: 'Put Your Brand on the Road 📣', text: 'Choose a wall painting or a banner' },
-    { title: 'Know the Price First 💰', text: 'Ask for a price and pay only after you accept it' },
+    { title: t('a.hello2.title'), text: t('a.hello2.text') },
+    { title: t('a.hello3.title'), text: t('a.hello3.text') },
   ];
   return (
     <>
@@ -158,16 +148,16 @@ export function HomePage() {
         {quoted && <Notice to={`/bookings/${quoted.bookingId}`}>The price for {quoted.wall.wallId} is ready. Check and accept it.</Notice>}
         <Categories />
         <section className="space-y-2.5">
-          <SectionTitle to={city ? `/walls?city=${encodeURIComponent(city)}` : '/walls'}>{city ? `Walls in ${city}` : 'Available Walls'}</SectionTitle>
+          <SectionTitle to={city ? `/walls?city=${encodeURIComponent(city)}` : '/walls'}>{city ? `Walls in ${city}` : t('a.head.walls')}</SectionTitle>
           {walls.loading && <Spinner />}
           {walls.error && <ErrorState message={walls.error.message} onRetry={walls.reload} />}
           {here.length > 0 && <WallRow walls={here.slice(0, 8)} from={walls} />}
           {walls.data?.length > 0 && here.length === 0 && <NoWallsHere city={city} />}
           {walls.data?.length === 0 && <p className="py-4 text-center text-xs text-ink-soft">No walls are available right now.</p>}
         </section>
-        {elsewhere.length > 0 && <section className="space-y-2.5"><SectionTitle to="/walls">Walls in Other Cities</SectionTitle><WallRow walls={elsewhere.slice(0, 8)} from={walls} /></section>}
+        {elsewhere.length > 0 && <section className="space-y-2.5"><SectionTitle to="/walls">{t('a.head.other')}</SectionTitle><WallRow walls={elsewhere.slice(0, 8)} from={walls} /></section>}
         <section className="space-y-2.5">
-          <SectionTitle to="/bookings">Your Campaigns</SectionTitle>
+          <SectionTitle to="/bookings">{t('a.head.campaigns')}</SectionTitle>
           {bookings.loading && <Spinner />}
           {bookings.error && <ErrorState message={bookings.error.message} onRetry={bookings.reload} />}
           {bookings.data && <Overview bookings={bookings.data} />}
@@ -175,18 +165,18 @@ export function HomePage() {
         </section>
         {cities.length > 0 && (
           <section className="space-y-2.5">
-            <SectionTitle>Walls by City</SectionTitle>
+            <SectionTitle>{t('a.head.city')}</SectionTitle>
             <ul className="grid grid-cols-2 gap-3">{cities.map(([name, list]) => <li key={name}><CityCard city={name} walls={list} /></li>)}</ul>
           </section>
         )}
-        {walls.data?.length > 0 && <section className="space-y-2.5"><SectionTitle>Walls by Road</SectionTitle><Roads walls={walls.data} /></section>}
-        <section className="space-y-2.5"><SectionTitle>How Booking Works</SectionTitle><Steps steps={BOOKING_STEPS} /></section>
-        <section className="space-y-2.5"><SectionTitle>Why Mera Wall</SectionTitle><Highlights items={REASONS} /></section>
+        {walls.data?.length > 0 && <section className="space-y-2.5"><SectionTitle>{t('a.head.road')}</SectionTitle><Roads walls={walls.data} /></section>}
+        <section className="space-y-2.5"><SectionTitle>{t('a.head.how')}</SectionTitle><Steps steps={BOOKING_STEPS.map((icon, i) => ({ icon, title: t(`a.step${i + 1}.title`), text: t(`a.step${i + 1}.text`) }))} /></section>
+        <section className="space-y-2.5"><SectionTitle>{t('a.head.why')}</SectionTitle><Highlights items={REASONS.map(([icon, color], i) => ({ icon, color, label: t(`a.reason${i + 1}.title`), text: t(`a.reason${i + 1}.text`) }))} /></section>
         <BookedWalls Heading={SectionTitle} />
         <Services Heading={SectionTitle} />
         <Testimonials Heading={SectionTitle} />
         <News Heading={SectionTitle} />
-        <Help Heading={SectionTitle} link={<Link to="/support" className="block py-1 text-center text-xs font-medium text-brand">All Questions →</Link>} text="Talk to the Mera Wall team about walls, prices or your bookings." />
+        <Help Heading={SectionTitle} link={<Link to="/support" className="block py-1 text-center text-xs font-medium text-brand">All Questions →</Link>} text="a.help" />
       </div>
     </>
   );

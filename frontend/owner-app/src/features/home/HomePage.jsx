@@ -3,11 +3,7 @@ import { ChevronRight, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { WALL_TYPES, formatRupees } from '@merawall/shared';
 import { Card, ErrorState, SectionHeading, Spinner, WhatsAppIcon } from '@merawall/ui';
-import { BookedWalls, Help, News, Services, Testimonials, hoardingPhoto as hoarding, mediaUrl, useApi, useContent, whatsappLink } from '@merawall/client';
-import painting from '../../assets/banner-painting.webp';
-import building from '../../assets/type-building.jpg';
-import house from '../../assets/type-house.jpg';
-import shop from '../../assets/type-shop.jpg';
+import { BookedWalls, Help, News, Services, Testimonials, mediaUrl, useApi, useContent, usePicture, useText, whatsappLink, OWNER_PICTURES } from '@merawall/client';
 import { LeadBadge } from '../walls/WallCard.jsx';
 import { Cities, HowItWorks, KeepReady, OpenRequest, Payments } from './HomeExtras.jsx';
 import { HomeBanner } from './HomeBanner.jsx';
@@ -21,12 +17,13 @@ const SHORTCUTS = [
   { to: '/support', icon: Headset, label: 'Support' },
 ];
 
+/** `position` fits the built-in picture. */
 const OPTIONS = [
-  { to: '/walls/new?wallType=HOUSE', image: house, label: 'House' },
-  { to: '/walls/new?wallType=SHOP', image: shop, label: 'Shop' },
-  { to: '/walls/new?wallType=BUILDING', image: building, label: 'Building' },
-  { to: '/walls/new?adMedium=BANNER', image: hoarding, label: 'Banner', position: 'object-[88%_0%] scale-[1.7] origin-[70%_18%]' },
-  { to: '/walls/new?adMedium=PAINTING', image: painting, label: 'Painting', position: 'object-[90%_50%] scale-125 origin-bottom' },
+  { to: '/walls/new?wallType=HOUSE', image: 'ownerHouse', label: 'House' },
+  { to: '/walls/new?wallType=SHOP', image: 'ownerShop', label: 'Shop' },
+  { to: '/walls/new?wallType=BUILDING', image: 'ownerBuilding', label: 'Building' },
+  { to: '/walls/new?adMedium=BANNER', image: 'ownerBanner', label: 'Banner', position: 'object-[88%_0%] scale-[1.7] origin-[70%_18%]' },
+  { to: '/walls/new?adMedium=PAINTING', image: 'ownerPainting', label: 'Painting', position: 'object-[90%_50%] scale-125 origin-bottom' },
 ];
 
 function Overview({ summary }) {
@@ -88,6 +85,8 @@ function FloatingWhatsApp() {
 export function HomePage() {
   const summary = useApi('/owner/walls/summary');
   const walls = useApi('/owner/walls');
+  const t = useText();
+  const picture = usePicture();
   return (
     <>
       <HomeTop walls={walls.data} />
@@ -102,7 +101,7 @@ export function HomePage() {
         </Card>
 
         <section className="space-y-2">
-          <SectionHeading>Your Overview</SectionHeading>
+          <SectionHeading>{t('o.head.overview')}</SectionHeading>
           {summary.loading && <Spinner />}
           {summary.error && <ErrorState message={summary.error.message} onRetry={summary.reload} />}
           {summary.data && <Overview summary={summary.data} />}
@@ -111,11 +110,11 @@ export function HomePage() {
         <OpenRequest walls={walls.data} />
 
         <section className="space-y-2">
-          <SectionHeading>Register by Type</SectionHeading>
+          <SectionHeading>{t('o.head.types')}</SectionHeading>
           <div className="grid grid-cols-5 gap-2">
             {OPTIONS.map((o) => (
               <Link key={o.to} to={o.to} className="flex flex-col items-center gap-1 text-[10px] font-medium">
-                <span className="block aspect-square w-full max-w-16 overflow-hidden rounded-full border border-[#E8D4B5] bg-cream-deep"><img src={o.image} alt="" loading="lazy" className={`size-full object-cover ${o.position ?? ''}`} /></span>
+                <span className="block aspect-square w-full max-w-16 overflow-hidden rounded-full border border-[#E8D4B5] bg-cream-deep"><img src={picture(o.image, OWNER_PICTURES)} alt="" loading="lazy" className={`size-full object-cover ${picture.chosen(o.image) ? '' : o.position ?? ''}`} /></span>
                 {o.label}
               </Link>
             ))}
@@ -124,7 +123,7 @@ export function HomePage() {
 
         {walls.data?.length > 0 && (
           <section className="space-y-2">
-            <SectionHeading link={<Link to="/walls" className="py-1">View All →</Link>}>Recent Walls</SectionHeading>
+            <SectionHeading link={<Link to="/walls" className="py-1">View All →</Link>}>{t('o.head.recent')}</SectionHeading>
             <div className="grid grid-cols-2 gap-2.5">{walls.data.slice(0, 4).map((w) => <MiniWall key={w.leadId} wall={w} />)}</div>
           </section>
         )}
@@ -135,7 +134,7 @@ export function HomePage() {
         <Cities />
         <Testimonials Heading={SectionHeading} />
         <News Heading={SectionHeading} />
-        <Help Heading={SectionHeading} link={<Link to="/support" className="block py-1 text-center text-xs font-medium text-brand">All Questions →</Link>} text="Talk to the Mera Wall team about your walls, visits or payments." />
+        <Help Heading={SectionHeading} link={<Link to="/support" className="block py-1 text-center text-xs font-medium text-brand">All Questions →</Link>} text="o.help" />
       </div>
       <FloatingWhatsApp />
     </>

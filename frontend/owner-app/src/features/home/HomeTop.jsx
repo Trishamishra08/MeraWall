@@ -3,7 +3,7 @@ import { ChevronDown, MapPin } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { fieldErrors, updateOwnerSchema } from '@merawall/shared';
 import { Button, Sheet, TextInput } from '@merawall/ui';
-import { BellLink, Greeting, api, useSession } from '@merawall/client';
+import { BellLink, Greeting, api, useSession, useText } from '@merawall/client';
 import { WallSearch } from '../walls/WallSearch.jsx';
 import { citiesOf, readFilter, toQuery } from '../walls/wallFilter.js';
 
@@ -59,15 +59,16 @@ function CitySheet({ cities, onClose }) {
 /** Top of Home: location and alerts, greeting, search and filter. */
 export function HomeTop({ walls }) {
   const { user } = useSession();
+  const t = useText();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const state = walls?.find((w) => w.address.city === user.city)?.address.state ?? 'India';
   const firstName = user.name?.trim().split(/\s+/)[0] || 'Wall Owner';
   const messages = [
-    { title: `Hello, ${firstName} 👋`, text: 'Turn your empty wall into monthly income' },
-    { title: 'Have Another Empty Wall? 🏠', text: 'Register a house, shop or building wall' },
+    { title: t('o.hello1.title', { name: firstName }), text: t('o.hello1.text') },
+    { title: t('o.hello2.title'), text: t('o.hello2.text') },
     ...(walls?.length ? [{ title: 'Follow Every Step 📍', text: `See where your ${walls.length === 1 ? 'wall is' : `${walls.length} walls are`} in My Walls` }] : []),
-    { title: 'Brands Need Your Wall 📣', text: 'We verify it, they advertise, you earn rent' },
+    { title: t('o.hello3.title'), text: t('o.hello3.text') },
   ];
   return (
     <header className="px-3 pb-2.5 pt-[max(4px,env(safe-area-inset-top))]">

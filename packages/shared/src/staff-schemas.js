@@ -1,6 +1,7 @@
 /** Input rules for the panels and the Advertiser App. */
 import { z } from 'zod';
 import { STAFF_ROLE } from './roles.js';
+import { DEFAULT_TEXTS, FONTS, FONT_PLACES, PICTURE_KEYS, TEXT_LIMITS } from './texts.js';
 import { emailSchema, mobileSchema, ownerStepSchema, wallShape, areaError, areaFits, text, optionalText } from './schemas.js';
 
 const money = (label) => z.coerce.number({ error: `Enter the ${label}` }).int('Enter a whole amount').min(1, `Enter the ${label}`).max(100_000_000, 'Amount looks too large');
@@ -84,11 +85,19 @@ const list = (shape, max) => z.array(z.object(shape)).max(max);
 const faq = { q: text('Question', 200), a: text('Answer', 1000) };
 /** '' keeps the built-in picture. A new one arrives as photo data; a stored one is sent back as its address. */
 const picture = z.string().max(4_000_000, 'Picture is too large').default('');
+const each = (keys, make) => z.object(Object.fromEntries(keys.map((key) => [key, make(key)]))).prefault({});
+const font = z.enum(['', ...Object.keys(FONTS)], { error: 'Choose a font' }).default('');
 export const contentSchema = z.object({
   ticker: z.array(text('Line', 60)).min(1, 'Add at least one line').max(5),
   support: z.object({ phone: mobileSchema, whatsapp: mobileSchema }),
   banner: z.object({ line1: text('First line', 30), line2: text('Second line', 30), highlight: text('Highlighted line', 30), button: text('Button', 30), image: picture }),
   logo: picture,
+  pictures: each(PICTURE_KEYS, () => picture),
+  /** An empty text goes back to the original one. */
+  texts: each(Object.keys(DEFAULT_TEXTS), (key) => z.string().trim().max(TEXT_LIMITS[key].max, `At most ${TEXT_LIMITS[key].max} letters`).default('').transform((v) => v || DEFAULT_TEXTS[key])),
+  fonts: each(Object.keys(FONT_PLACES), () => z.object({ heading: font, body: font }).prefault({})),
+  policies: list({ id: z.string().trim().regex(/^[a-z0-9-]{2,40}$/, 'Not a valid address'), title: text('Title', 80), text: text('Text', 20_000), updated: day('date'), published: z.boolean().default(false) }, 12)
+    .refine((all) => new Set(all.map((p) => p.id)).size === all.length, 'Two policies have the same address').optional(),
   about: z.object({ intro: text('Introduction', 400), paragraphs: z.array(text('Paragraph', 1500)).min(1, 'Add at least one paragraph').max(10) }),
   services: list({ title: text('Title', 60), text: text('Text', 300) }, 12),
   ownerFaqs: list(faq, 30),

@@ -99,14 +99,39 @@ export const Contact = ({ mobile, whatsapp, text }) => (
   </div>
 );
 
-export function PhotoInput({ label, photos, onChange, max = 1, error }) {
+/** One picture with a built-in one to fall back on. `value` '' = built-in. */
+export function PictureCard({ title, text, value, builtIn, error, onChange }) {
+  const [problem, setProblem] = useState('');
+  async function pick(e) {
+    const [file] = e.target.files;
+    e.target.value = '';
+    setProblem('');
+    if (!file) return;
+    try { onChange(await toPhotoData(file, 1920)); } catch (err) { setProblem(err.message); }
+  }
+  return (
+    <Card as="li" className="overflow-hidden">
+      <img src={mediaUrl(value) || builtIn} alt="" className="aspect-[16/9] w-full object-cover" />
+      <div className="space-y-2 p-3">
+        <div><h3 className="text-[13px] font-semibold">{title}</h3><p className="text-[11px] text-ink-soft">{text}. {value ? 'Your picture' : 'Built-in picture'}.</p></div>
+        <div className="flex flex-wrap gap-2">
+          <label className={buttonClass('outline', '!min-h-8 !px-2.5 text-xs cursor-pointer focus-within:ring-2 focus-within:ring-brand')}><input type="file" accept="image/*" aria-label={`Change picture: ${title}`} onChange={pick} className="sr-only" /><Camera size={14} aria-hidden="true" />Change picture</label>
+          {value && <Button variant="ghost" className="!min-h-8 !px-2.5 text-xs" aria-label={`Use built-in picture: ${title}`} onClick={() => onChange('')}>Use built-in</Button>}
+        </div>
+        {(problem || error) && <p role="alert" className="text-[10px] font-medium text-[#A3161A]">{problem || error}</p>}
+      </div>
+    </Card>
+  );
+}
+
+export function PhotoInput({ label, photos, onChange, max = 1, maxSide, error }) {
   const [problem, setProblem] = useState('');
   async function add(e) {
     const files = [...e.target.files].slice(0, max - photos.length);
     e.target.value = '';
     setProblem('');
     try {
-      onChange([...photos, ...(await Promise.all(files.map((f) => toPhotoData(f))))]);
+      onChange([...photos, ...(await Promise.all(files.map((f) => toPhotoData(f, maxSide))))]);
     } catch (err) {
       setProblem(err.message);
     }

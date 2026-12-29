@@ -2,6 +2,7 @@ export * from './lead-status.js';
 export * from './roles.js';
 export * from './wall.js';
 export * from './schemas.js';
+export * from './texts.js';
 export * from './content.js';
 export * from './messages.js';
 export * from './summary.js';

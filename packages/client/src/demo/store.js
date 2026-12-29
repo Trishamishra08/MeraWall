@@ -1,13 +1,11 @@
 /** Demo records in this browser's storage, with the same store functions the backend offers. */
 import { Refusal } from '@merawall/platform';
+import { designPhoto } from '../built-in-pictures.js';
 import { firstData, refreshSamples } from './seed.js';
 
 const KEY = 'merawall.demo.v2';
-/** Stored by name, because a picture's address differs between the clients. */
-const SAMPLE_PHOTOS = Object.fromEntries(
-  Object.entries(import.meta.glob('./photos/*.jpg', { eager: true, import: 'default' })).map(([file, url]) => [`wall${file.match(/\d+/)[0]}`, url]),
-);
-export const mediaUrl = (key) => (key ? SAMPLE_PHOTOS[key] ?? key : null);
+/** Sample photos are stored as wall1 to wall12. */
+export const mediaUrl = (key) => (key ? key.replace(/^wall(\d+)$/, (_, n) => designPhoto(`wall-${n}.jpg`)) : null);
 
 export function save(db) {
   try {

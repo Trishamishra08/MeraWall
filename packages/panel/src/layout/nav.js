@@ -33,7 +33,7 @@ const NAV = [
       { to: '/roles', icon: ShieldCheck, label: 'Roles', need: P.STAFF_MANAGE },
       { to: '/reports', icon: BarChart3, label: 'Reports', need: P.REPORT_READ },
       { to: '/activity', icon: Activity, label: 'Activity History', need: P.ACTIVITY_READ },
-      { to: '/website', icon: Globe, label: 'Website Content', need: P.CMS_MANAGE },
+      { to: '/website', icon: Globe, label: 'Website and Apps', need: P.CMS_MANAGE },
       { to: '/settings', icon: Settings, label: 'Settings', need: P.SETTINGS_MANAGE },
     ],
   },

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { WALL_TYPE_OPTIONS } from '@merawall/shared';
-import { useApi } from '@merawall/client';
+import { useApi, useText } from '@merawall/client';
 import { EmptyState, ErrorState, Spinner, buttonClass } from '@merawall/ui';
 import { WallGrid } from '../components/WallCard.jsx';
 import { Page } from '../layout/Page.jsx';
@@ -44,15 +44,21 @@ function WallList({ list, empty }) {
   );
 }
 
-export const AvailableWallsPage = () => (
-  <Page title="Available Walls" text="Verified walls that are ready for your advertisement. Choose one and send an enquiry.">
+export function AvailableWallsPage() {
+  const t = useText();
+  return (
+  <Page title={t('w.available.title')} text={t('w.available.text')}>
     <WallList list="available" empty="No walls available right now" />
-    <div className="text-center"><p className="mb-3 text-xs text-ink-soft md:text-sm">Cannot find the right wall?</p><Link to="/advertisers#enquiry" className={buttonClass('outline')}>Tell us what you need</Link></div>
+    <div className="text-center"><p className="mb-3 text-xs text-ink-soft md:text-sm">{t('w.available.help')}</p><Link to="/advertisers#enquiry" className={buttonClass('outline')}>{t('w.advertisers.form')}</Link></div>
   </Page>
-);
+  );
+}
 
-export const BookedWallsPage = () => (
-  <Page title="Booked Walls" text="Walls that already carry, or will soon carry, an advertisement.">
+export function BookedWallsPage() {
+  const t = useText();
+  return (
+  <Page title={t('w.booked.title')} text={t('w.booked.text')}>
     <WallList list="booked" empty="No booked walls yet" />
   </Page>
-);
+  );
+}

@@ -52,7 +52,7 @@ A branch has districts. A new wall goes to the branch of its district by itself.
 | Reports by city, district, day, month and employee | Reports, plus by branch |
 | Excel and CSV export | On every list |
 | Search and filters: city, date, status | Wall lists |
-| Website CMS: banner, logo, About, services, contact, FAQs, blogs, testimonials, cities | Website Content |
+| Website CMS: banner, logo, all texts, pictures and fonts of the website and both apps, policies, About, services, contact, FAQs, blogs, testimonials, cities | Website and Apps |
 | Activity history, duplicate check | Activity History; "Duplicate?" mark on a lead |
 | New lead notification | Bell and pop-up in the panel |
 

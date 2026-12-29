@@ -43,3 +43,18 @@ test('advertising area cannot exceed the wall', () => {
 test('yearly rent converts to a monthly figure', () => {
   assert.equal(monthlyRent({ amount: 60000, period: 'YEARLY' }), 5000);
 });
+
+test('every text the screens use can be edited, and every editable text is used', async () => {
+  const { DEFAULT_TEXTS, PICTURE_KEYS, contentSchema, WEBSITE_CONTENT } = await import('../src/index.js');
+  const { globSync, readFileSync } = await import('node:fs');
+  const root = new URL('../../../', import.meta.url);
+  const files = globSync(['frontend/{public-website,owner-app,advertiser-app}/src/**/*.{js,jsx}', 'packages/client/src/**/*.{js,jsx}'], { cwd: root }).filter((f) => !f.includes('demo'));
+  const code = files.map((f) => readFileSync(new URL(f.replaceAll('\\', '/'), root), 'utf8')).join('\n');
+  // Written in full, or as the start of a key: 'w.slide2' for w.slide2.title, `s.step${i}.text`.
+  const used = [...code.matchAll(/['"`]([wosa]\.[a-zA-Z][\w.]*)/g)].map(([, key]) => key.replace(/\.$/, ''));
+  const keys = Object.keys(DEFAULT_TEXTS);
+  assert.deepEqual([...new Set(used)].filter((u) => !keys.some((k) => k.startsWith(u))), []);
+  assert.deepEqual(keys.filter((k) => !used.some((u) => k.startsWith(u)) && !/^[oa]\.(login|signup)\./.test(k)), []);
+  for (const key of PICTURE_KEYS) assert.match(code, new RegExp(`\\b${key}\\b`));
+  assert.ok(contentSchema.safeParse(WEBSITE_CONTENT).success);
+});

@@ -2,7 +2,7 @@ import { FlagBanner, MapPin, Megaphone, PaintRoller, Phone, SealCheck } from '@p
 import { ChevronDown } from 'lucide-react';
 import { AD_MEDIUMS, WALL_TYPES } from '@merawall/shared';
 import { Card, WhatsAppIcon, buttonClass } from '@merawall/ui';
-import { useContent } from '../content.jsx';
+import { useContent, useText } from '../content.jsx';
 import { mediaUrl } from '../lib/api.js';
 import { formatDate, whatsappLink } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
@@ -52,10 +52,11 @@ const SERVICE_ICONS = [[/paint/i, PaintRoller], [/banner/i, FlagBanner], [/verif
 
 export function Services({ Heading }) {
   const { services = [] } = useContent();
+  const t = useText();
   if (!services.length) return null;
   return (
     <section className="space-y-2.5">
-      <Heading>Our Services</Heading>
+      <Heading>{t('s.head.services')}</Heading>
       <ul className="space-y-2">
         {services.map(({ title, text }) => {
           const Icon = SERVICE_ICONS.find(([words]) => words.test(title))?.[1] ?? Megaphone;
@@ -74,10 +75,11 @@ export function Services({ Heading }) {
 /** Walls that already carry or will carry an advertisement. Only what the public may see. */
 export function BookedWalls({ Heading }) {
   const { data } = useApi('/public/walls?list=booked');
+  const t = useText();
   if (!data?.length) return null;
   return (
     <section className="space-y-2.5">
-      <Heading>Booked Walls</Heading>
+      <Heading>{t('s.head.booked')}</Heading>
       <ul className={row}>
         {data.slice(0, 8).map((w) => (
           <Card as="li" key={w.wallId} className="w-[156px] shrink-0 snap-start overflow-hidden">
@@ -96,10 +98,11 @@ export function BookedWalls({ Heading }) {
 
 export function Testimonials({ Heading }) {
   const { testimonials = [] } = useContent();
+  const t = useText();
   if (!testimonials.length) return null;
   return (
     <section className="space-y-2.5">
-      <Heading>What People Say</Heading>
+      <Heading>{t('s.head.testimonials')}</Heading>
       <ul className={row}>
         {testimonials.slice(0, 6).map((t) => (
           <Card as="li" key={t.name + t.text} className="w-[250px] shrink-0 snap-start p-3.5"><blockquote className="text-xs">{t.text}</blockquote><p className="mt-2 text-xs font-semibold text-brand-dark">{t.name}{t.place && <span className="font-normal text-ink-soft">, {t.place}</span>}</p></Card>
@@ -111,10 +114,11 @@ export function Testimonials({ Heading }) {
 
 export function News({ Heading }) {
   const { posts = [] } = useContent();
+  const t = useText();
   if (!posts.length) return null;
   return (
     <section className="space-y-2.5">
-      <Heading>Latest News</Heading>
+      <Heading>{t('s.head.news')}</Heading>
       {[...posts].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3).map((p) => (
         <Card as="details" key={p.id} className="group px-4 py-3">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3"><span><span className="block text-[13px] font-semibold">{p.title}</span><span className="text-[11px] text-brand">{formatDate(p.date)}</span></span><ChevronDown size={18} className="shrink-0 text-brand group-open:rotate-180" aria-hidden="true" /></summary>
@@ -125,15 +129,16 @@ export function News({ Heading }) {
   );
 }
 
-/** The first questions, then WhatsApp and call. `link`: to all questions. */
+/** The first questions, then WhatsApp and call. `link`: to all questions. `text`: the key of its text. */
 export function Help({ Heading, link, text }) {
   const { faqs, support } = useContent();
+  const t = useText();
   return (
     <>
-      {faqs.length > 0 && <section className="space-y-2.5"><Heading>Common Questions</Heading><Faqs items={faqs.slice(0, 3)} />{link}</section>}
+      {faqs.length > 0 && <section className="space-y-2.5"><Heading>{t('s.head.faqs')}</Heading><Faqs items={faqs.slice(0, 3)} />{link}</section>}
       <section className="rounded-2xl bg-brand-dark p-4 text-center text-white">
-        <h2 className="text-[15px] font-semibold">Need Help?</h2>
-        <p className="mb-3 mt-0.5 text-[11px] text-white/85">{text}</p>
+        <h2 className="text-[15px] font-semibold">{t('s.head.help')}</h2>
+        <p className="mb-3 mt-0.5 text-[11px] text-white/85">{t(text)}</p>
         <div className="grid grid-cols-2 gap-2.5">
           <a href={whatsappLink(support.whatsapp, 'Hello Mera Wall, I need help.')} target="_blank" rel="noreferrer" className={buttonClass('outline', 'border-white')}><WhatsAppIcon size={18} />WhatsApp</a>
           <a href={`tel:+91${support.phone}`} className={buttonClass('outline', 'border-white')}><Phone size={18} weight="duotone" aria-hidden="true" />Call Us</a>
