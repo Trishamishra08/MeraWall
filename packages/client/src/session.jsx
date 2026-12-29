@@ -8,10 +8,16 @@ export const useSession = () => useContext(SessionContext);
 export function SessionProvider({ children }) {
   const [state, setState] = useState(() => ({ status: getToken() ? 'loading' : 'signedOut', user: null }));
 
-  const signOut = useCallback(() => {
+  const forget = useCallback(() => {
     setToken(null);
     setState({ status: 'signedOut', user: null });
   }, []);
+
+  /** Also ends the sign-in on the server. Without internet the person is still signed out here. */
+  const signOut = useCallback(() => {
+    if (getToken()) api('~/auth/logout', { method: 'POST' }).catch(() => {});
+    forget();
+  }, [forget]);
 
   const signIn = useCallback(({ token, user }) => {
     setToken(token);
@@ -29,9 +35,9 @@ export function SessionProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    setSignedOutHandler(signOut);
+    setSignedOutHandler(forget);
     if (getToken()) refresh();
-  }, [refresh, signOut]);
+  }, [refresh, forget]);
 
   const value = useMemo(() => ({ ...state, owner: state.user, signIn, signOut, refresh }), [state, signIn, signOut, refresh]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

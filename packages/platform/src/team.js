@@ -52,6 +52,8 @@ export function teamRoutes(ctx) {
       const twin = await store.one('staff', { mobile: v.mobile });
       if (twin && twin.staffId !== params.id) refuse(409, 'This mobile number is already a staff member', { mobile: 'Already a staff member' });
       const staff = await store.update('staff', { staffId: params.id }, { set: v });
+      // A new number means a new phone, perhaps a new person: sign in again.
+      if (!v.active || v.mobile !== before.mobile) await store.endSessions('staff', params.id);
       // Leads must never sit with someone who can no longer work on them.
       if (!v.active || v.role !== 'FIELD_EXECUTIVE' || v.branchId !== before.branchId) await store.updateAll('leads', { assignedTo: params.id }, { assignedTo: '' });
       await ctx.log(actor, v.active ? 'Changed staff' : 'Switched off staff', v.name, v.role);
@@ -70,15 +72,17 @@ export function teamRoutes(ctx) {
 
     ['GET', '/advertisers', P.ADVERTISER_MANAGE, async () => {
       const [advertisers, bookings] = await Promise.all([store.find('advertisers', {}), store.find('bookings', {})]);
-      return advertisers.map((a) => ({
+      return advertisers.filter((a) => !a.deletedAt).map((a) => ({
         advertiserId: a.advertiserId, name: a.name, company: a.company, mobile: a.mobile, whatsapp: a.whatsapp, city: a.city, gstin: a.gstin ?? '', active: a.active !== false, createdAt: a.createdAt,
         bookings: bookings.filter((b) => b.advertiserId === a.advertiserId).map((b) => ({ bookingId: b.bookingId, status: b.status })),
       }));
     }],
     ['POST', '/advertisers/:id/active', P.ADVERTISER_MANAGE, async ({ actor, params, body }) => {
       const active = body?.active === true;
-      const a = await store.update('advertisers', { advertiserId: params.id }, { set: { active } });
-      if (!a) refuse(404, 'Advertiser not found');
+      const a = await store.one('advertisers', { advertiserId: params.id });
+      if (!a || a.deletedAt) refuse(404, 'Advertiser not found');
+      await store.update('advertisers', { advertiserId: params.id }, { set: { active } });
+      if (!active) await store.endSessions('advertiser', params.id);
       await ctx.log(actor, active ? 'Allowed advertiser' : 'Blocked advertiser', a.company || a.mobile);
       return { active };
     }],

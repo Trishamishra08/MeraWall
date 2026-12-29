@@ -101,6 +101,7 @@ async function ownerRoute(ownerId, method, path, body) {
   switch (`${method} ${path}`) {
     case 'GET /profile': return ownerView(owner);
     case 'PUT /profile': return ownerView(await store.update('owners', { id: ownerId }, { set: parse(updateOwnerSchema, body) }));
+    case 'DELETE /profile': return platform.closeOwner(ownerId);
     case 'GET /walls': return (await mine('leads')).map(wallView);
     case 'GET /walls/summary': return summarizeWalls(await mine('leads'));
     case 'POST /walls': return createWall(owner, body);
@@ -163,6 +164,7 @@ async function route({ path: full, method, body, token }) {
     const { id, user } = await signIn(area, mobile);
     return { token: `demo:${area}:${id}`, user };
   }
+  if (rest === '/auth/logout') return null;
   const [, audience, id] = token?.match(/^demo:([^:]+):(.+)$/) ?? [];
   if (audience !== area) throw new Refusal(401, 'Please sign in again');
   const request = { method, path: rest, query, body };

@@ -50,6 +50,7 @@ const schema = new Schema({
 schema.index({ owner: 1, clientRef: 1 }, { unique: true });
 schema.index({ owner: 1, createdAt: -1 });
 schema.index({ status: 1, createdAt: -1 });
+schema.index({ status: 1, 'address.city': 1, createdAt: -1 });
 schema.index({ branchId: 1, createdAt: -1 });
 schema.index({ assignedTo: 1 });
 schema.index({ 'contact.mobile': 1, 'address.pincode': 1 });

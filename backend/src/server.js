@@ -1,10 +1,17 @@
 import { createApp } from './app.js';
-import { connectDb, disconnectDb } from './config/db.js';
+import { connectDb, dbHelp, dbLabel, disconnectDb, isLocalDb } from './config/db.js';
 import { env } from './config/env.js';
 
 const app = createApp();
 // The first dev run downloads MongoDB, so give the database time to appear.
-await connectDb(env.mongoUri, { waitMs: env.isProduction ? 15_000 : 15 * 60_000 });
+try {
+  await connectDb(env.mongoUri, { waitMs: isLocalDb && !env.isProduction ? 15 * 60_000 : 15_000 });
+} catch (err) {
+  console.error(`Could not connect to the ${dbLabel}: ${err.message}\n${dbHelp(err)}`);
+  process.exit(1);
+}
+console.log(`Connected to the ${dbLabel}`);
+if (!isLocalDb && !env.isProduction) console.warn('Development mode with a remote database: OTPs are returned in the answer, so keep this backend on your own computer.');
 const server = app.listen(env.port, (err) => {
   if (err) throw err;
   console.log(`API ready on http://localhost:${env.port}`);

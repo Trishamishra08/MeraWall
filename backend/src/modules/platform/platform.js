@@ -6,6 +6,7 @@ import mongoose from 'mongoose';
 import { createPlatform } from '@merawall/platform';
 import { nextNumber } from '../../core/counter.js';
 import { badRequest } from '../../core/errors.js';
+import { endSessions } from '../../core/tokens.js';
 import { storage } from '../../integrations/storage.js';
 import { Enquiry } from '../enquiries/enquiry.model.js';
 import { Lead } from '../leads/lead.model.js';
@@ -37,12 +38,25 @@ const store = {
   async find(name, filter, { limit = 0 } = {}) {
     return (await MODELS[name].find(toDb(filter)).sort({ createdAt: -1, _id: -1 }).limit(limit).lean()).map(fromDb);
   },
+  /** One page, newest first, with the number of all matches. */
+  async page(name, filter, { skip, limit }) {
+    const where = toDb(filter);
+    const [items, total] = await Promise.all([MODELS[name].find(where).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean(), MODELS[name].countDocuments(where)]);
+    return { items: items.map(fromDb), total };
+  },
+  /** How often each value of a field occurs, most frequent first. */
+  countBy: (name, filter, field) => MODELS[name].aggregate([
+    { $match: toDb(filter) }, { $group: { _id: `$${field}`, count: { $sum: 1 } } }, { $sort: { count: -1, _id: 1 } }, { $project: { _id: 0, value: '$_id', count: 1 } },
+  ]),
   one: async (name, filter) => fromDb(await MODELS[name].findOne(toDb(filter)).lean()),
   insert: async (name, doc) => fromDb((await MODELS[name].create(toDb(doc))).toObject()),
   /** Atomic: only a record that still matches the filter is changed. */
   update: async (name, filter, { set, push }) =>
     fromDb(await MODELS[name].findOneAndUpdate(toDb(filter), { ...(set && { $set: set }), ...(push && { $push: push }) }, { returnDocument: 'after', runValidators: true }).lean()),
   updateAll: (name, filter, set) => MODELS[name].updateMany(toDb(filter), { $set: set }),
+  remove: (name, filter) => MODELS[name].deleteMany(toDb(filter)),
+  removeMedia: (keys) => Promise.all(keys.map((key) => storage.remove(key))),
+  endSessions,
   next: nextNumber,
   mediaUrl: (key) => (key ? storage.publicUrl(key) : null),
   async savePhoto(dataUrl) {

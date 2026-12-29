@@ -18,7 +18,7 @@ export const Staff = model('Staff', {
 export const Branch = model('Branch', { branchId: { ...need, unique: true }, name: need, city: need, districts: [String], active: { type: Boolean, default: true } });
 export const Advertiser = model('Advertiser', {
   advertiserId: { ...need, unique: true }, mobile: { ...need, unique: true }, name: String, company: String, whatsapp: String, city: String, gstin: String,
-  active: { type: Boolean, default: true }, saved: [String],
+  active: { type: Boolean, default: true }, saved: [String], deletedAt: Date,
 });
 export const Booking = model('Booking', {
   bookingId: { ...need, unique: true }, leadId: need, advertiserId: need, status: { ...need, enum: Object.keys(BOOKING_STATUS) }, source: String,

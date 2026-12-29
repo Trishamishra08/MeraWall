@@ -53,9 +53,15 @@ export async function thumbnail(blob) {
 }
 
 const read = (doc, path) => path.split('.').reduce((v, k) => v?.[k], doc);
+const TESTS = { $in: (v, list) => list.includes(v), $ne: (v, x) => v !== x, $gte: (v, x) => v >= x, $lte: (v, x) => v <= x };
+/** The few MongoDB filters the platform rules use. */
 const matches = (doc, filter) => Object.entries(filter).every(([path, want]) => {
+  if (path === '$and') return want.every((f) => matches(doc, f));
+  if (path === '$or') return want.some((f) => matches(doc, f));
   const value = read(doc, path) ?? '';
-  return want?.$in ? want.$in.includes(value) : value === (want ?? '');
+  if (want instanceof RegExp) return want.test(value);
+  if (want && typeof want === 'object') return Object.entries(want).every(([test, x]) => TESTS[test](value, x));
+  return value === (want ?? '');
 });
 const newest = (list) => [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
@@ -63,6 +69,14 @@ const newest = (list) => [...list].sort((a, b) => b.createdAt.localeCompare(a.cr
 export const store = {
   async find(name, filter, { limit } = {}) {
     return newest(load()[name].filter((d) => matches(d, filter))).slice(0, limit);
+  },
+  async page(name, filter, { skip, limit }) {
+    const all = await this.find(name, filter);
+    return { items: all.slice(skip, skip + limit), total: all.length };
+  },
+  async countBy(name, filter, field) {
+    const groups = Map.groupBy(await this.find(name, filter), (d) => read(d, field));
+    return [...groups].map(([value, list]) => ({ value, count: list.length })).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
   },
   one: async (name, filter) => load()[name].find((d) => matches(d, filter)) ?? null,
   async insert(name, doc) {
@@ -86,6 +100,13 @@ export const store = {
     db[name].filter((d) => matches(d, filter)).forEach((d) => Object.assign(d, set));
     save(db);
   },
+  async remove(name, filter) {
+    const db = load();
+    db[name] = db[name].filter((d) => !matches(d, filter));
+    save(db);
+  },
+  removeMedia: async () => {}, // Demo photos live inside the records.
+  endSessions: async () => {}, // The demo keeps no list of sign-ins.
   async next(name) {
     const db = load();
     db.seq[name] = (db.seq[name] ?? 1000) + 1;

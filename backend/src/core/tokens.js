@@ -1,18 +1,56 @@
+import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
+import mongoose from 'mongoose';
 import { env } from '../config/env.js';
 import { unauthorized } from './errors.js';
 
-/** Every token is bound to one audience, so an owner token never opens a staff route. */
-export const signToken = (subject, audience) =>
-  jwt.sign({}, env.jwtSecret, { subject: String(subject), audience, expiresIn: '30d', algorithm: 'HS256' });
+const ISSUER = 'merawall';
+const LIFETIME_S = 30 * 24 * 60 * 60;
+const SEEN_EVERY_MS = 60 * 60_000;
 
-export const requireAudience = (audience) => (req, _res, next) => {
+/**
+ * One record per sign-in. A token works only while its record exists, so signing out really ends it.
+ * Only a hash of the token's id is stored: a copy of the database cannot be used to sign in.
+ */
+const Session = mongoose.model('Session', new mongoose.Schema({
+  tokenHash: { type: String, required: true, unique: true },
+  audience: { type: String, required: true },
+  subject: { type: String, required: true },
+  device: { type: String, default: '' },
+  lastUsedAt: { type: Date, required: true },
+  expiresAt: { type: Date, required: true, expires: 0 },
+}, { timestamps: { createdAt: true, updatedAt: false } }).index({ audience: 1, subject: 1 }));
+
+const hash = (id) => crypto.createHash('sha256').update(id).digest('hex');
+
+/** Every token is bound to one audience, so an owner token never opens a staff route. */
+export async function startSession(subject, audience, device = '') {
+  const id = crypto.randomBytes(32).toString('base64url');
+  const now = Date.now();
+  await Session.create({ tokenHash: hash(id), audience, subject: String(subject), device: device.slice(0, 200), lastUsedAt: now, expiresAt: now + LIFETIME_S * 1000 });
+  return jwt.sign({}, env.jwtSecret, { subject: String(subject), audience, issuer: ISSUER, jwtid: id, expiresIn: LIFETIME_S, algorithm: 'HS256' });
+}
+
+export const endSession = (sessionId) => Session.deleteOne({ _id: sessionId });
+/** Every device of one person. */
+export const endSessions = (audience, subject) => Session.deleteMany({ audience, subject: String(subject) });
+
+function readToken(req, audience) {
   const [scheme, token] = (req.headers.authorization || '').split(' ');
-  if (scheme !== 'Bearer' || !token) return next(unauthorized());
+  if (scheme !== 'Bearer' || !token) throw unauthorized();
   try {
-    req.userId = jwt.verify(token, env.jwtSecret, { audience, algorithms: ['HS256'] }).sub;
-    return next();
+    return jwt.verify(token, env.jwtSecret, { audience, issuer: ISSUER, algorithms: ['HS256'] });
   } catch {
-    return next(unauthorized());
+    throw unauthorized();
   }
+}
+
+export const requireAudience = (audience) => async (req, _res, next) => {
+  const { sub, jti } = readToken(req, audience);
+  const session = jti && (await Session.findOne({ tokenHash: hash(jti), audience, subject: sub }).lean());
+  if (!session) throw unauthorized();
+  if (Date.now() - session.lastUsedAt.getTime() > SEEN_EVERY_MS) await Session.updateOne({ _id: session._id }, { lastUsedAt: new Date() });
+  req.userId = sub;
+  req.sessionId = session._id;
+  next();
 };

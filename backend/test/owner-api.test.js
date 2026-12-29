@@ -9,13 +9,13 @@ import { MONGO_BINARY } from '../scripts/mongo-version.js';
 
 const uploads = fs.mkdtempSync(path.join(os.tmpdir(), 'merawall-test-'));
 // Set before env.js loads, so a developer's .env never points tests at real data.
-Object.assign(process.env, { NODE_ENV: 'test', UPLOAD_DIR: uploads, OTP_DRIVER: 'console', STORAGE_DRIVER: 'local' });
+Object.assign(process.env, { NODE_ENV: 'test', JWT_SECRET: 'test-secret-'.repeat(4), UPLOAD_DIR: uploads, OTP_DRIVER: 'console', STORAGE_DRIVER: 'local' });
 
 const { createApp } = await import('../src/app.js');
 const { connectDb, disconnectDb } = await import('../src/config/db.js');
 const { changeLeadStatus } = await import('../src/modules/leads/lead.service.js');
 const { Lead } = await import('../src/modules/leads/lead.model.js');
-const { signToken } = await import('../src/core/tokens.js');
+const { startSession } = await import('../src/core/tokens.js');
 
 let mongo, server, base;
 before(async () => {
@@ -83,7 +83,7 @@ test('OTP: wrong code refused, resend limited, five tries, used once', async () 
 
 test('owner routes need an owner token', async () => {
   assert.equal((await call('/owner/walls')).status, 401);
-  assert.equal((await call('/owner/walls', { token: signToken('507f1f77bcf86cd799439011', 'staff') })).status, 401);
+  assert.equal((await call('/owner/walls', { token: await startSession('507f1f77bcf86cd799439011', 'staff') })).status, 401);
 });
 
 test('a wall gets a unique lead ID, a tracking step and a notification', async () => {

@@ -70,6 +70,20 @@ export const enquirySchema = z.object({
   message: text('Message', 1000),
 });
 
+/** Query of the paged wall list. Values arrive as text. */
+export const wallSearchSchema = z.object({
+  page: z.coerce.number().int().min(1).max(10_000),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  q: z.string().trim().max(80).optional(),
+  city: z.string().trim().max(60).optional(),
+  wallType: z.enum(Object.keys(WALL_TYPES)).optional(),
+  adMedium: z.enum(['BANNER', 'PAINTING']).optional(),
+  facing: z.enum(Object.keys(FACINGS)).optional(),
+  minArea: z.coerce.number().min(0).optional(),
+  maxArea: z.coerce.number().min(0).optional(),
+  saved: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+});
+
 export const updateOwnerSchema = z.object({
   name: text('Name', 80),
   whatsapp: mobileSchema,

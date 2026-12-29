@@ -2,11 +2,13 @@ import crypto from 'node:crypto';
 import { env } from '../../config/env.js';
 import { badRequest, tooMany } from '../../core/errors.js';
 import { sms } from '../../integrations/sms.js';
-import { Otp } from './otp.model.js';
+import { Otp, countOtp } from './otp.model.js';
 
 const OTP_TTL_MS = 5 * 60_000;
 const RESEND_MS = 30_000;
 const MAX_ATTEMPTS = 5;
+const HOUR_MS = 60 * 60_000;
+const MAX_PER_HOUR = 10;
 
 const hash = (key, otp) => crypto.createHmac('sha256', env.jwtSecret).update(`${key}:${otp}`).digest('hex');
 
@@ -20,6 +22,8 @@ export async function requestOtp(mobile, audience) {
   if (existing && now - existing.sentAt.getTime() < RESEND_MS) {
     throw tooMany('OTP already sent. Please wait 30 seconds before asking again.');
   }
+  // Per number, whatever the IP address: nobody can flood a phone or keep guessing with fresh codes.
+  if ((await countOtp(key, HOUR_MS)) > MAX_PER_HOUR) throw tooMany('Too many OTPs for this number. Please try again after an hour.');
   const otp = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
   await Otp.findOneAndUpdate(
     { key },

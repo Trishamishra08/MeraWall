@@ -10,11 +10,11 @@ import { WEBSITE_CONTENT } from '@merawall/shared';
 import { MONGO_BINARY } from '../scripts/mongo-version.js';
 
 const uploads = fs.mkdtempSync(path.join(os.tmpdir(), 'merawall-test-'));
-Object.assign(process.env, { NODE_ENV: 'test', UPLOAD_DIR: uploads, OTP_DRIVER: 'console', STORAGE_DRIVER: 'local' });
+Object.assign(process.env, { NODE_ENV: 'test', JWT_SECRET: 'test-secret-'.repeat(4), UPLOAD_DIR: uploads, OTP_DRIVER: 'console', STORAGE_DRIVER: 'local' });
 const { createApp } = await import('../src/app.js');
 const { connectDb, disconnectDb } = await import('../src/config/db.js');
 const { platformStore: store } = await import('../src/modules/platform/platform.js');
-const { signToken } = await import('../src/core/tokens.js');
+const { startSession } = await import('../src/core/tokens.js');
 
 let mongo, server, base;
 const T = {}; // tokens by person
@@ -281,8 +281,104 @@ test('reports, dashboard, activity and enquiries', async () => {
   assert.equal(list[0].status, 'CONTACTED');
 });
 
+test('wall list: pages, filters, search and cities', async () => {
+  const ids = [];
+  for (let n = 0; n < 3; n += 1) ids.push(await makeAvailable({ lengthFt: 90 + n, areaSqFt: 1000 + n, facing: 'HIGHWAY', wallType: 'SHOP', adMedium: 'PAINTING' }));
+  const list = (query) => ok(`/advertiser/walls?${query}`, { token: T.brand });
+  const whole = await ok('/advertiser/walls', { token: T.brand });
+  assert.ok(Array.isArray(whole)); // the web app still gets the plain list
+
+  const seen = [];
+  for (let page = 1, more = true; more; page += 1) {
+    const res = await list(`page=${page}&limit=2`);
+    assert.equal(res.total, whole.length);
+    seen.push(...res.items.map((w) => w.wallId));
+    more = res.hasMore;
+  }
+  assert.deepEqual(seen, whole.map((w) => w.wallId)); // nothing twice, nothing missing
+
+  const found = async (query) => (await list(`page=1&${query}`)).items.map((w) => w.wallId);
+  assert.deepEqual(await found('minArea=1000&maxArea=1001'), [ids[1], ids[0]]);
+  assert.deepEqual(await found('minArea=1000&adMedium=PAINTING&facing=HIGHWAY&wallType=SHOP&city=Jaipur'), [...ids].reverse());
+  assert.deepEqual(await found('minArea=1000&adMedium=BANNER'), []);
+  assert.deepEqual(await found(`q=${ids[0].toLowerCase()}%20shop%20raj`), [ids[0]]);
+  assert.deepEqual(await found('q=.*'), []); // searched as text, not as a pattern
+  await ok(`/advertiser/walls/${ids[2]}/save`, { token: T.brand, json: { saved: true } });
+  assert.deepEqual(await found('saved=true'), [ids[2]]);
+  for (const bad of ['page=0', 'page=x', 'page=1&limit=500', 'page=1&facing=MOON', 'page=1&city[$ne]=x&city=a&city=b']) assert.equal((await call(`/advertiser/walls?${bad}`, { token: T.brand })).status, 400, bad);
+  assert.deepEqual(await ok('/advertiser/cities', { token: T.brand }), [{ city: 'Jaipur', walls: whole.length }]);
+});
+
+test('an advertiser deletes the account: refused while a booking runs, then personal details are gone', async () => {
+  const mobile = '9200000031';
+  const token = await signIn('advertiser', mobile);
+  await ok('/advertiser/profile', { token, method: 'PUT', json: { name: 'Leaving Person', company: 'Leaving Traders', whatsapp: mobile, city: 'Jaipur' } });
+  const [first, second] = [await makeAvailable({ lengthFt: 71 }), await makeAvailable({ lengthFt: 72 })];
+  const ask = (wallId) => ok('/advertiser/bookings', { token, json: { wallId, adMedium: 'BANNER', startDate: day(3), months: 2, message: 'Call me at home' } });
+  const [running, open] = [await ask(first), await ask(second)];
+  await ok(`/admin/bookings/${running.bookingId}/quote`, { token: T.manager, json: { pricePerMonth: 7000, startDate: day(3), months: 2 } });
+  const { invoice } = await ok(`/advertiser/bookings/${running.bookingId}/accept`, { token, json: {} });
+  const remove = () => call('/advertiser/profile', { token, method: 'DELETE' });
+  assert.equal((await remove()).status, 409); // confirmed booking
+  assert.equal((await ok(`/advertiser/bookings/${open.bookingId}`, { token })).status, 'REQUESTED'); // a refusal changes nothing
+  await ok(`/admin/invoices/${invoice.invoiceId}/paid`, { token: T.admin, json: {} });
+  await ok(`/admin/bookings/${running.bookingId}/cancel`, { token: T.manager, json: { reason: 'Plans changed' } });
+  assert.equal((await remove()).status, 409); // refund still due
+  await ok(`/admin/invoices/${invoice.invoiceId}/refunded`, { token: T.admin, json: {} });
+  assert.equal((await remove()).status, 204);
+
+  assert.equal((await call('/advertiser/profile', { token })).status, 401);
+  const kept = await ok(`/admin/bookings/${open.bookingId}`, { token: T.admin });
+  assert.equal(kept.status, 'CANCELLED');
+  const records = JSON.stringify([kept, await ok(`/admin/bookings/${running.bookingId}`, { token: T.admin }), await store.find('bookings', { leadId: second }), await store.find('alerts', {}), await ok('/admin/payments', { token: T.admin }), await ok('/admin/advertisers', { token: T.admin })]);
+  assert.doesNotMatch(records, /Leaving|9200000031|Call me/);
+  const old = (await store.find('advertisers', { company: 'Deleted account' }))[0];
+  assert.equal((await call(`/admin/advertisers/${old.advertiserId}/active`, { token: T.admin, json: { active: true } })).status, 404);
+  const again = await signIn('advertiser', mobile); // the number can start afresh
+  assert.equal((await ok('/advertiser/bookings', { token: again })).length, 0);
+});
+
+test('an owner deletes the account: refused while booked or owed, then walls, photos and details are gone', async () => {
+  const mobile = '9100000031';
+  const keep = T.owner;
+  const token = await signIn('owner', mobile);
+  T.owner = token;
+  let agreed;
+  let fresh;
+  try {
+    agreed = await makeAvailable({ lengthFt: 81, ownerName: 'Vanishing Owner' });
+    fresh = await register(token, { lengthFt: 82, ownerName: 'Vanishing Owner' });
+  } finally { T.owner = keep; }
+  const photo = (await ok(`/owner/walls/${fresh}`, { token })).cover;
+  const agreedPhoto = (await ok(`/owner/walls/${agreed}`, { token })).cover;
+  const remove = () => call('/owner/profile', { token, method: 'DELETE' });
+
+  const booking = await ok('/admin/bookings', { token: T.manager, json: { wallId: agreed, name: 'Walk In', company: 'Walkin Two', mobile: '9200000032', adMedium: 'BANNER', startDate: day(), months: 1, pricePerMonth: 6000 } });
+  assert.equal((await remove()).status, 409); // booked
+  assert.equal((await ok('/owner/walls', { token })).length, 2);
+  await ok(`/admin/bookings/${booking.bookingId}/cancel`, { token: T.manager, json: { reason: 'Client changed plans' } });
+  await ok('/admin/payments', { token: T.admin, json: { leadId: agreed, month: day().slice(0, 7), amount: 5200 } });
+  assert.equal((await remove()).status, 409); // rent due
+  const owed = (await ok('/owner/payments', { token })).items[0];
+  await ok(`/admin/payments/${owed.id}/paid`, { token: T.admin, json: {} });
+  const request = await ok('/advertiser/bookings', { token: T.rival, json: { wallId: agreed, adMedium: 'BANNER', startDate: day(3), months: 2 } });
+
+  assert.equal((await remove()).status, 204);
+  for (const path of ['/owner/profile', '/owner/walls', '/owner/payments']) assert.equal((await call(path, { token })).status, 401, path);
+  assert.equal((await call(`/public/walls/${agreed}`)).status, 404);
+  assert.equal((await call(`/admin/leads/${fresh}`, { token: T.admin })).status, 404);
+  for (const url of [photo, agreedPhoto]) assert.equal((await fetch(base + url)).status, 404);
+  assert.equal((await ok(`/advertiser/bookings/${request.bookingId}`, { token: T.rival })).status, 'DECLINED');
+  const lead = await ok(`/admin/leads/${agreed}`, { token: T.admin });
+  assert.equal(lead.status, 'REJECTED');
+  assert.deepEqual(lead.actions, []);
+  assert.doesNotMatch(JSON.stringify([lead, await store.find('alerts', {}), await ok('/admin/payments', { token: T.admin }), await ok('/admin/owners', { token: T.admin })]), /Vanishing|9100000031|Tonk Road/);
+  assert.ok((await ok('/admin/payments', { token: T.admin })).owner.some((p) => p.leadId === agreed && p.status === 'PAID')); // the accounts stay complete
+  assert.equal((await ok('/owner/walls', { token: await signIn('owner', mobile) })).length, 0);
+});
+
 test('a token for a missing or malformed person is refused', async () => {
-  assert.equal((await call('/admin/leads', { token: signToken('nobody', 'staff') })).status, 401);
+  assert.equal((await call('/admin/leads', { token: await startSession('nobody', 'staff') })).status, 401);
   assert.equal((await call('/admin/payments/not-an-id/paid', { token: T.admin, json: {} })).status, 409);
   assert.equal((await call('/admin/leads/%7B%22$ne%22:1%7D', { token: T.admin })).status, 404);
 });

@@ -11,20 +11,36 @@ try {
 const e = process.env;
 const isProduction = e.NODE_ENV === 'production';
 
-export const env = {
+export const env = Object.freeze({
   isProduction,
   port: Number(e.PORT || 4000),
   mongoUri: e.MONGODB_URI || 'mongodb://127.0.0.1:27018/merawall',
-  jwtSecret: e.JWT_SECRET || 'dev-only-secret-change-me-before-production',
-  corsOrigins: (e.CORS_ORIGINS || 'http://localhost:5180').split(',').map((s) => s.trim()),
+  jwtSecret: e.JWT_SECRET ?? '',
+  corsOrigins: (e.CORS_ORIGINS || 'http://localhost:5180').split(',').map((s) => s.trim()).filter(Boolean),
   otpDriver: e.OTP_DRIVER || 'console',
   storageDriver: e.STORAGE_DRIVER || 'local',
+  cloudinaryUrl: e.CLOUDINARY_URL ?? '',
   uploadDir: e.UPLOAD_DIR || path.join(root, 'uploads'),
   trustProxy: Number(e.TRUST_PROXY || 0),
-};
+});
 
+/** Every problem at once, so the settings are fixed in one go. Values are never printed: they may be secrets. */
+const problems = [];
+if (env.jwtSecret.length < 32) {
+  problems.push('JWT_SECRET must have at least 32 characters. Make one with:\n    node -e "console.log(require(\'crypto\').randomBytes(48).toString(\'hex\'))"');
+}
+if (!/^mongodb(\+srv)?:\/\//.test(env.mongoUri)) problems.push('MONGODB_URI must start with mongodb:// or mongodb+srv://');
+if (/<[^>]*>/.test(env.mongoUri)) problems.push('MONGODB_URI still has a placeholder such as <db_password>. Put the real value there, without < and >');
+if (env.storageDriver === 'cloudinary' && !/^cloudinary:\/\/\d+:[\w-]+@[\w-]+$/.test(env.cloudinaryUrl)) {
+  problems.push('CLOUDINARY_URL must look like cloudinary://API_KEY:API_SECRET@CLOUD_NAME, without < and >');
+}
 if (isProduction) {
-  if (!e.JWT_SECRET || e.JWT_SECRET.length < 32) throw new Error('JWT_SECRET (32+ characters) is required in production');
-  if (!e.MONGODB_URI) throw new Error('MONGODB_URI is required in production');
-  if (env.otpDriver === 'console') throw new Error('OTP_DRIVER=console is not allowed in production: configure an SMS provider');
+  if (!e.MONGODB_URI) problems.push('MONGODB_URI is required in production');
+  if (!e.CORS_ORIGINS) problems.push('CORS_ORIGINS is required in production');
+  if (env.corsOrigins.includes('*')) problems.push('CORS_ORIGINS must name each website, not *');
+  if (env.otpDriver === 'console') problems.push('OTP_DRIVER=console is not allowed in production: configure an SMS provider');
+}
+if (problems.length) {
+  console.error(`The backend cannot start. Please fix backend/.env (see backend/.env.example):\n- ${problems.join('\n- ')}`);
+  process.exit(1);
 }

@@ -3,6 +3,7 @@
  * `store` is where records live: MongoDB in the backend, browser storage in demo mode.
  */
 import { ROLE_POLICY, can } from '@merawall/shared';
+import { closeOwner } from './account.js';
 import { advertiserRoutes, advertiserView } from './advertiser.js';
 import { advertiserBookingRoutes, staffBookingRoutes } from './bookings.js';
 import { alertRoutes, createContext, createRouter, refuse } from './core.js';
@@ -43,6 +44,7 @@ export function createPlatform(store) {
   return {
     content: () => readContent(store),
     settings: ctx.settings,
+    closeOwner: (ownerId) => closeOwner(ctx, ownerId),
     leadSubmitted: (leadId) => leadSubmitted(ctx, leadId),
     async enquiryReceived(enquiry) {
       const lead = enquiry.wallId ? await store.one('leads', { leadId: enquiry.wallId }) : {};

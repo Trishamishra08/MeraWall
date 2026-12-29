@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { requestOtpSchema, verifyOtpSchema } from '@merawall/shared';
 import { parse } from '../../core/http.js';
-import { signToken } from '../../core/tokens.js';
+import { endSession, endSessions, requireAudience, startSession } from '../../core/tokens.js';
 import { checkOtp, requestOtp } from './auth.service.js';
 
 const limiter = (limit) => rateLimit({
@@ -28,7 +28,15 @@ export function authRoutes({ audience, signIn, before = () => {} }) {
     const { mobile, otp } = parse(verifyOtpSchema, req.body);
     await checkOtp(mobile, otp, audience);
     const { id, user } = await signIn(mobile);
-    res.json({ token: signToken(id, audience), user });
+    res.json({ token: await startSession(id, audience, req.get('user-agent')), user });
+  });
+  router.post('/logout', requireAudience(audience), async (req, res) => {
+    await endSession(req.sessionId);
+    res.status(204).end();
+  });
+  router.post('/logout-all', requireAudience(audience), async (req, res) => {
+    await endSessions(audience, req.userId);
+    res.status(204).end();
   });
   return router;
 }
