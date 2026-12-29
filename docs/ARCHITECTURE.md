@@ -53,7 +53,8 @@ Three rules keep it clean:
 
 ```
 merawall/
-├── apps/                    One folder per client: pages only
+├── frontend/                One folder per client: pages only
+│   ├── .env                 Settings of all clients (copy of .env.example)
 │   ├── public-website/
 │   ├── owner-app/
 │   ├── advertiser-app/
@@ -66,15 +67,15 @@ merawall/
 │   ├── client/              Used by every client: API access, session, OTP form, wall form, app frame, demo mode
 │   └── panel/               All screens of both panels
 ├── backend/
+│   ├── .env                 Settings of the API (copy of .env.example)
 │   ├── src/                 config, core, integrations, modules, app.js
 │   ├── scripts/             Development database, sample data, first super admin
 │   └── test/
 ├── scripts/                 Development server and build for all clients
-├── apps.config.js           Name and path of each client
-└── .env                     Settings of all clients
+└── apps.config.js           Name and path of each client
 ```
 
-**What may depend on what:** `apps → panel → client → platform, ui → shared` and `backend → platform, shared`. Apps never import from each other or from the backend.
+**What may depend on what:** `frontend → panel → client → platform, ui → shared` and `backend → platform, shared`. Clients never import from each other or from the backend.
 
 **One set of rules, two stores.** `createPlatform(store)` holds the rules. The backend gives it a MongoDB store, demo mode gives it a browser store. So what works in the demo works the same with the backend.
 

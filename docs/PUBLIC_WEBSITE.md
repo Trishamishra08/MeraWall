@@ -41,5 +41,5 @@ Advertiser and contact forms save an enquiry with a reference such as `ENQ-1001`
 
 ## At launch
 
-- Set the three client addresses in `.env`.
+- Set the three client addresses in `frontend/.env`.
 - Confirm the About text, services and FAQs in Website Content.
