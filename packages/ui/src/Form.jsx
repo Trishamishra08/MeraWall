@@ -1,4 +1,5 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 
 export function Field({ label, error, hint, children }) {
   const id = useId();
@@ -19,8 +20,11 @@ export function mobileDigits(value) {
   return (digits.length > 10 ? digits.replace(/^91/, '').replace(/^0+/, '') : digits).slice(0, 10);
 }
 
-/** `type="tel"` or the prefix "+91" makes it a mobile number field. */
+/** `type="tel"` or the prefix "+91" makes it a mobile number field. `type="password"` gets an eye that shows what was typed. */
 export function TextInput({ label, error, hint, prefix, multiline, className = '', ...rest }) {
+  const [shown, setShown] = useState(false);
+  const secret = rest.type === 'password';
+  if (secret && shown) rest = { ...rest, type: 'text', autoCapitalize: 'none', spellCheck: false };
   if (rest.type === 'tel' || prefix === '+91') {
     const { onChange } = rest;
     // No maxLength: it would cut the end of a pasted number before the 0 or +91 is removed.
@@ -33,6 +37,11 @@ export function TextInput({ label, error, hint, prefix, multiline, className = '
         <div className={`flex items-center rounded-xl border bg-white focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 ${error ? 'border-[#A3161A]' : 'border-cream-line'}`}>
           {prefix && <span className="pl-3.5 text-ink-soft">{prefix}</span>}
           <Tag {...aria} {...rest} className={`min-h-10 w-full min-w-0 rounded-xl bg-transparent px-3 py-2 text-[16px] placeholder:text-[13px] outline-none placeholder:text-ink-soft/60 disabled:text-ink-soft ${className}`} />
+          {secret && (
+            <button type="button" aria-label={shown ? 'Hide password' : 'Show password'} onClick={() => setShown(!shown)} className="flex size-10 shrink-0 items-center justify-center rounded-xl text-ink-soft hover:text-brand">
+              {shown ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+            </button>
+          )}
         </div>
       )}
     </Field>
