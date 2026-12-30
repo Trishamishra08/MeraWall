@@ -49,8 +49,10 @@ export function TextInput({ label, error, hint, prefix, multiline, className = '
 }
 
 export function ChoiceGroup({ label, name, options, value, onChange, error }) {
+  const noteId = useId();
   return (
-    <fieldset>
+    // Can take focus, so a form can bring the person to a choice that is missing.
+    <fieldset role="radiogroup" tabIndex={-1} aria-invalid={Boolean(error)} aria-describedby={error ? noteId : undefined} className="outline-none">
       <legend className="mb-1.5 text-xs font-medium">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
@@ -62,7 +64,7 @@ export function ChoiceGroup({ label, name, options, value, onChange, error }) {
           </label>
         ))}
       </div>
-      {error && <p className="mt-1 text-[10px] font-medium text-[#A3161A]">{error}</p>}
+      {error && <p id={noteId} className="mt-1 text-[10px] font-medium text-[#A3161A]">{error}</p>}
     </fieldset>
   );
 }

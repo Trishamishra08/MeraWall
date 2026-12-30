@@ -30,6 +30,7 @@ For people who own or manage a wall and want to earn from it. It is a mobile web
 | Photos | Front, road and side photos (required), video (optional), GPS location or typed coordinates |
 | Review | Check everything, then submit |
 
+- Every field is checked when the owner leaves it, again on Continue, and once more by the server. Names and places take letters only, the address needs at least 10 characters, and the location must be in India. The rules are in `packages/shared/src/schemas.js`.
 - Typed details are saved on the phone, so closing the app loses nothing. Photos must be picked again.
 - Large photos are made smaller before upload to save data.
 - If the internet drops during submit, trying again does not create a second lead.

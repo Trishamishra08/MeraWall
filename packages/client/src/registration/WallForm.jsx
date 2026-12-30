@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AD_MEDIUMS, WALL_TYPES, MEDIA_LIMITS, PHOTO_SLOTS, fieldErrors, locationSchema, ownerStepSchema, wallStepSchema } from '@merawall/shared';
+import { AD_MEDIUMS, WALL_TYPES, MEDIA_LIMITS, PHOTO_SLOTS, fieldErrors, ownerStepSchema, wallLocationSchema, wallStepSchema } from '@merawall/shared';
 import { Button } from '@merawall/ui';
 import { useSession } from '../session.jsx';
 import { upload } from '../lib/api.js';
@@ -19,15 +19,27 @@ const check = (schema, value) => {
   return result.success ? {} : fieldErrors(result.error);
 };
 
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm'];
+/** What is wrong with a picked file, or ''. A phone that names no type is left to the server, which reads the bytes. */
+function fileProblem(slot, { type, size }) {
+  if (slot === 'video') {
+    if (type && !VIDEO_TYPES.includes(type)) return 'Use an MP4, MOV or WebM video';
+    return size > MEDIA_LIMITS.videoBytes ? 'Video must be under 50 MB' : '';
+  }
+  if (type && !PHOTO_TYPES.includes(type)) return 'Use a JPG, PNG or WebP photo';
+  return size > MEDIA_LIMITS.photoBytes ? 'Photo must be under 10 MB' : '';
+}
+
 function checkMedia(form, files) {
   // Number('') is 0, a real coordinate, so an empty box must be caught here.
-  const errors = check(locationSchema, { lat: form.lat.trim() || NaN, lng: form.lng.trim() || NaN });
+  const errors = check(wallLocationSchema, { lat: form.lat.trim() || NaN, lng: form.lng.trim() || NaN });
   for (const key of ['lat', 'lng']) if (errors[key] && !form[key].trim()) errors[key] = 'Location is required';
-  for (const s of PHOTO_SLOTS) {
-    if (!files[s.key]) errors[s.key] = `${s.label} is required`;
-    else if (files[s.key].size > MEDIA_LIMITS.photoBytes) errors[s.key] = 'Photo must be under 10 MB';
+  for (const s of PHOTO_SLOTS) if (!files[s.key]) errors[s.key] = `${s.label} is required`;
+  for (const [slot, file] of Object.entries(files)) {
+    const problem = fileProblem(slot, file);
+    if (problem) errors[slot] = problem;
   }
-  if (files.video?.size > MEDIA_LIMITS.videoBytes) errors.video = 'Video must be under 50 MB';
   return errors;
 }
 
@@ -72,9 +84,22 @@ export function WallForm({ header, onExit, onDone, className = '' }) {
 
   const forget = (keys) => setErrors((old) => (keys.some((k) => old[k]) ? Object.fromEntries(Object.entries(old).filter(([k]) => !keys.includes(k))) : old));
   const refuse = (found) => { setErrors(found); setRefusals((n) => n + 1); };
-  const set = (patch) => { setForm((f) => ({ ...f, ...patch })); forget(Object.keys(patch)); };
+  const set = (patch) => {
+    setForm((f) => ({ ...f, ...patch }));
+    // Whether the area fits depends on the length and height.
+    forget([...Object.keys(patch), ...('lengthFt' in patch || 'heightFt' in patch ? ['areaSqFt'] : [])]);
+  };
+  /** Checks a field as soon as the owner leaves it. An empty one is reported only by Continue. */
+  function checkField({ target: { name, value } }) {
+    if (!STEPS[step].fields.includes(name) || !value?.trim()) return;
+    const problem = STEPS[step].check(form, files)[name];
+    if (problem) setErrors((old) => ({ ...old, [name]: problem }));
+  }
   async function pick(slot, file) {
     const ready = slot === 'video' ? file : await shrinkPhoto(file);
+    const problem = fileProblem(slot, ready);
+    // A file that cannot be used is not kept, so a wrong optional video never blocks the form.
+    if (problem) { setErrors((old) => ({ ...old, [slot]: problem })); return; }
     setFiles((f) => ({ ...f, [slot]: ready }));
     forget([slot]);
   }
@@ -123,7 +148,7 @@ export function WallForm({ header, onExit, onDone, className = '' }) {
     <form noValidate onSubmit={next} className={`flex flex-col ${className}`}>
       {header(sending ? () => {} : back)}
       <Progress step={step} />
-      <div ref={body} className="flex-1 space-y-4 px-4 py-5"><View form={form} files={files} errors={errors} set={set} pick={pick} /></div>
+      <div ref={body} onBlur={checkField} className="flex-1 space-y-4 px-4 py-5"><View form={form} files={files} errors={errors} set={set} pick={pick} /></div>
       <div className="sticky bottom-0 z-20 border-t border-cream-line bg-cream-card px-4 pt-3 shadow-bar pb-[max(12px,env(safe-area-inset-bottom))]">
         {failure && <p role="alert" className="mb-2 text-center text-xs font-medium text-[#A3161A]">{failure}</p>}
         <Button type="submit" className="w-full" loading={sending}>{sending ? `Uploading ${progress}%` : last ? 'Submit Wall Registration' : 'Continue'}</Button>

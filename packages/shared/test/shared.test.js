@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTimeline, can, canTransition, wallStepSchema, monthlyRent } from '../src/index.js';
+import { buildTimeline, can, canTransition, createLeadSchema, fieldErrors, wallStepSchema, monthlyRent } from '../src/index.js';
 
 const h = (...s) => s.map((status, i) => ({ status, at: `2026-12-${20 + i}` }));
 
@@ -38,6 +38,25 @@ test('advertising area cannot exceed the wall', () => {
   const wall = { wallType: 'HOUSE', adMedium: 'BANNER', ownership: 'OWN', facing: 'MARKET', lengthFt: '40', heightFt: '15', rentAmount: '5000', rentPeriod: 'MONTHLY' };
   assert.ok(wallStepSchema.safeParse({ ...wall, areaSqFt: '600' }).success);
   assert.ok(!wallStepSchema.safeParse({ ...wall, areaSqFt: '601' }).success);
+});
+
+test('every field of a wall registration is checked', () => {
+  const good = {
+    clientRef: '3f2b8c1e-5d4a-4b6f-8a7c-9e0d1c2b3a4f', ownerName: 'Ramesh Sharma', whatsapp: '9876500000', address: '7, Station Road', city: 'Jaipur', district: 'Jaipur', state: 'Rajasthan', pincode: '302015',
+    wallType: 'HOUSE', adMedium: 'BANNER', ownership: 'OWN', facing: 'MARKET', lengthFt: '40', heightFt: '15', areaSqFt: '600', rentAmount: '5000', rentPeriod: 'MONTHLY', location: { lat: '26.9', lng: '75.8' },
+  };
+  const wrong = (over) => { const r = createLeadSchema.safeParse({ ...good, ...over }); return r.success ? [] : Object.keys(fieldErrors(r.error)); };
+  assert.deepEqual(wrong({}), []);
+  assert.deepEqual(wrong({ ownerName: 'रमेश शर्मा', city: "St. Mary's (East)" }), []);
+  for (const key of Object.keys(good).filter((k) => k !== 'location')) assert.deepEqual(wrong({ [key]: '' }), [key]);
+  const bad = {
+    ownerName: ['R', '12345', 'Ramesh123', '@@@', '...'], city: ['302015', 'Jaipur#'], district: ['1'], state: ['R4j'], address: ['Jaipur', '1234567890123'], whatsapp: ['12345', '1234567890'], pincode: ['012345', '30201'],
+    wallType: ['TENT'], adMedium: ['X'], ownership: ['X'], facing: ['X'], rentPeriod: ['X'], lengthFt: ['0', 'abc', '1001'], heightFt: ['-5'], areaSqFt: ['601', 'x'], rentAmount: ['99', '500.5', 'x'],
+  };
+  for (const [key, values] of Object.entries(bad)) for (const v of values) assert.deepEqual(wrong({ [key]: v }), [key], `${key}: ${v}`);
+  // Missing, not a number, and the wrong way round.
+  assert.deepEqual(wrong({ location: { lat: '', lng: 'x' } }), ['location.lat', 'location.lng']);
+  assert.deepEqual(wrong({ location: { lat: '75.8', lng: '26.9' } }), ['location.lat', 'location.lng']);
 });
 
 test('yearly rent converts to a monthly figure', () => {

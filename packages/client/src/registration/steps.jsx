@@ -11,7 +11,7 @@ import { currentLocation } from '../lib/location.js';
 import { MediaPicker } from './MediaPicker.jsx';
 
 /** Every step gets { form, errors, set(patch), files, pick(slot, file) }. */
-const bind = ({ form, errors, set }, key) => ({ value: form[key], error: errors[key], onChange: (e) => set({ [key]: e.target.value }) });
+const bind = ({ form, errors, set }, key) => ({ name: key, value: form[key], error: errors[key], onChange: (e) => set({ [key]: e.target.value }) });
 const bindChoice = ({ form, errors, set }, key) => ({ name: key, value: form[key], error: errors[key], onChange: (value) => set({ [key]: value }) });
 
 export function OwnerStep(p) {
@@ -79,8 +79,8 @@ function LocationPicker({ form, errors, set }) {
       <Button variant="outline" className="w-full" loading={busy} onClick={locate}>{!busy && <LocateFixed size={18} aria-hidden="true" />} Use my current location</Button>
       {problem && <p role="alert" className="text-[10px] font-medium text-[#A3161A]">{problem}</p>}
       <div className="grid grid-cols-2 gap-3">
-        <TextInput label="Latitude" value={form.lat} error={errors.lat} onChange={(e) => set({ lat: e.target.value })} placeholder="26.9124" />
-        <TextInput label="Longitude" value={form.lng} error={errors.lng} onChange={(e) => set({ lng: e.target.value })} placeholder="75.7873" />
+        <TextInput label="Latitude" name="lat" inputMode="decimal" value={form.lat} error={errors.lat} onChange={(e) => set({ lat: e.target.value })} placeholder="26.9124" />
+        <TextInput label="Longitude" name="lng" inputMode="decimal" value={form.lng} error={errors.lng} onChange={(e) => set({ lng: e.target.value })} placeholder="75.7873" />
       </div>
       {form.lat && form.lng && <a href={mapsLink(form)} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-brand">Check on Google Maps <ExternalLink size={14} aria-hidden="true" /></a>}
     </Card>

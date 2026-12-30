@@ -20,13 +20,17 @@ export const otpSchema = z.string().regex(/^\d{6}$/, 'Enter the 6-digit OTP');
 export const requestOtpSchema = z.object({ mobile: mobileSchema });
 export const verifyOtpSchema = z.object({ mobile: mobileSchema, otp: otpSchema });
 
+/** Names of people and places: letters of any language, no digits or symbols such as @ and #. */
+const nameText = (label, max) => text(label, max)
+  .regex(/^[\p{L}\p{M}\s.,'’&()/-]+$/u, `${label} can contain only letters`).regex(/\p{L}.*\p{L}/u, `${label} is required`);
+
 export const ownerStepSchema = z.object({
-  ownerName: text('Owner name', 80),
+  ownerName: nameText('Owner name', 80),
   whatsapp: mobileSchema,
-  address: text('Full address', 300),
-  city: text('City', 60),
-  district: text('District', 60),
-  state: text('State', 60),
+  address: text('Full address', 300).min(10, 'Enter the full address: house number, road and area').regex(/\p{L}{2}/u, 'Enter the full address: house number, road and area'),
+  city: nameText('City', 60),
+  district: nameText('District', 60),
+  state: nameText('State', 60),
   pincode: z.string().trim().regex(/^[1-9]\d{5}$/, 'Enter a valid 6-digit PIN code'),
 });
 
@@ -43,7 +47,8 @@ export const wallShape = z.object({
   rentPeriod: choice(RENT_PERIODS, 'Choose monthly or yearly'),
 });
 
-export const areaFits = (w) => w.areaSqFt <= w.lengthFt * w.heightFt;
+/** Only judged once both sides are usable; otherwise their own messages say enough. */
+export const areaFits = (w) => !(w.lengthFt >= 1 && w.heightFt >= 1) || w.areaSqFt <= w.lengthFt * w.heightFt;
 export const areaError = { path: ['areaSqFt'], message: 'Area cannot be more than length × height' };
 
 export const wallStepSchema = wallShape.refine(areaFits, areaError);
@@ -53,11 +58,16 @@ export const locationSchema = z.object({
   lng: z.coerce.number().min(-180, 'Longitude is not valid').max(180, 'Longitude is not valid'),
 });
 
+const degrees = (label, min, max) => z.coerce.number({ error: `Enter a valid ${label}` })
+  .min(min, `This ${label} is not in India`).max(max, `This ${label} is not in India`);
+/** Where a wall stands. The limits also catch latitude and longitude typed the wrong way round. */
+export const wallLocationSchema = z.object({ lat: degrees('latitude', 6, 38), lng: degrees('longitude', 68, 98) });
+
 /** Full registration payload sent with the photos. `clientRef` makes a retried submit safe. */
 export const createLeadSchema = z.object({
   ...ownerStepSchema.shape,
   ...wallShape.shape,
-  location: locationSchema,
+  location: wallLocationSchema,
   clientRef: z.uuid(),
 }).refine(areaFits, areaError);
 

@@ -22,6 +22,7 @@ export function MediaPicker({ label, hint, kind = 'photo', file, error, onPick }
           type="file"
           accept={kind === 'photo' ? 'image/*' : 'video/mp4,video/quicktime,video/webm'}
           className="sr-only"
+          aria-invalid={Boolean(error)}
           onChange={(e) => { const picked = e.target.files[0]; e.target.value = ''; if (picked) onPick(picked); }}
         />
         <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-tint text-brand">
