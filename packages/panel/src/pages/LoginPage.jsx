@@ -24,8 +24,8 @@ export function LoginPage({ panel, demoPeople = [] }) {
         <h1 className="text-center font-heading text-xl font-semibold text-brand-dark">{title}</h1>
         <p className="mb-5 mt-1 text-center text-xs text-ink-soft">Staff only. Sign in with your email and password.</p>
         <form noValidate className="space-y-4" onSubmit={f.submit(async (v) => signIn(await send('/auth/login', v)))}>
-          <TextInput label="Email" type="email" autoComplete="username" autoFocus {...f.bind('email')} />
-          <TextInput label="Password" type="password" autoComplete="current-password" {...f.bind('password')} />
+          <TextInput label="Email" type="email" autoComplete="username" startEmpty {...f.bind('email')} />
+          <TextInput label="Password" type="password" autoComplete="current-password" startEmpty {...f.bind('password')} />
           <Problem>{f.error}</Problem>
           <Button type="submit" className="w-full" loading={f.busy}>Sign in</Button>
         </form>

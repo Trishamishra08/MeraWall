@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { WALL_TYPES } from '@merawall/shared';
 import { announceUpdate, api, send, useAction } from '@merawall/client';
 import { Button } from '@merawall/ui';
+import ring from '../assets/new-lead.mp3';
 
 const CHECK_MS = 10_000;
 
@@ -27,47 +28,25 @@ function useIncoming() {
   return leads;
 }
 
-/** Three seconds of a telephone bell: two rings, then a pause. */
-function bell(ctx) {
-  const rate = ctx.sampleRate;
-  const buffer = ctx.createBuffer(1, rate * 3, rate);
-  const out = buffer.getChannelData(0);
-  for (const start of [0, 0.6]) {
-    for (let i = 0; i < rate * 0.4; i += 1) {
-      const t = i / rate;
-      const edge = Math.min(1, t / 0.01, (0.4 - t) / 0.03); // No clicks at either end.
-      const strike = 0.65 + 0.35 * Math.sin(2 * Math.PI * 20 * t);
-      out[Math.floor(start * rate) + i] = 0.3 * edge * strike * (Math.sin(2 * Math.PI * 880 * t) + Math.sin(2 * Math.PI * 1100 * t));
-    }
-  }
-  return buffer;
-}
-
 /** Rings while `on`. Returns true when the browser holds the sound back until the person clicks. */
 function useRing(on) {
   const [blocked, setBlocked] = useState(false);
   useEffect(() => {
     if (!on) return undefined;
-    const ctx = new AudioContext();
-    const source = ctx.createBufferSource();
-    source.buffer = bell(ctx);
+    const audio = new Audio(ring);
     // The browser repeats it by itself, because timers slow down in a hidden tab.
-    source.loop = true;
-    source.connect(ctx.destination);
-    source.start();
-    const show = () => setBlocked(ctx.state !== 'running');
-    const unlock = () => { ctx.resume().catch(() => {}); };
-    ctx.addEventListener('statechange', show);
-    window.addEventListener('pointerdown', unlock);
-    window.addEventListener('keydown', unlock);
-    // Starting takes a moment even when allowed.
-    const timer = setTimeout(show, 500);
+    audio.loop = true;
+    let over = false;
+    const show = (value) => { if (!over) setBlocked(value); };
+    const play = () => { if (audio.paused) audio.play().then(() => show(false), (error) => show(error.name === 'NotAllowedError')); };
+    play();
+    window.addEventListener('pointerup', play);
+    window.addEventListener('keydown', play);
     return () => {
-      clearTimeout(timer);
-      ctx.removeEventListener('statechange', show);
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
-      ctx.close();
+      over = true;
+      window.removeEventListener('pointerup', play);
+      window.removeEventListener('keydown', play);
+      audio.pause();
       setBlocked(false);
     };
   }, [on]);

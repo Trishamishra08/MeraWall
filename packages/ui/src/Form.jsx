@@ -20,8 +20,12 @@ export function mobileDigits(value) {
   return (digits.length > 10 ? digits.replace(/^91/, '').replace(/^0+/, '') : digits).slice(0, 10);
 }
 
-/** `type="tel"` or the prefix "+91" makes it a mobile number field. `type="password"` gets an eye that shows what was typed. */
-export function TextInput({ label, error, hint, prefix, multiline, className = '', ...rest }) {
+/** `type="tel"` or the prefix "+91" makes it a mobile number field. `type="password"` gets an eye that shows what was typed.
+ * `startEmpty`: the browser may offer a saved sign-in, but does not fill it in by itself. */
+export function TextInput({ label, error, hint, prefix, multiline, startEmpty = false, className = '', ...rest }) {
+  // Browsers ignore autocomplete="off" for sign-ins, but never fill a read-only field. It opens as soon as the person goes to it.
+  const [locked, setLocked] = useState(startEmpty);
+  const open = () => setLocked(false);
   const [shown, setShown] = useState(false);
   const secret = rest.type === 'password';
   if (secret && shown) rest = { ...rest, type: 'text', autoCapitalize: 'none', spellCheck: false };
@@ -36,7 +40,7 @@ export function TextInput({ label, error, hint, prefix, multiline, className = '
       {(aria) => (
         <div className={`flex items-center rounded-xl border bg-white focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 ${error ? 'border-[#A3161A]' : 'border-cream-line'}`}>
           {prefix && <span className="pl-3.5 text-ink-soft">{prefix}</span>}
-          <Tag {...aria} {...rest} className={`min-h-10 w-full min-w-0 rounded-xl bg-transparent px-3 py-2 text-[16px] placeholder:text-[13px] outline-none placeholder:text-ink-soft/60 disabled:text-ink-soft ${className}`} />
+          <Tag {...aria} {...rest} {...(locked && { readOnly: true, onFocus: open, onPointerDown: open })} className={`min-h-10 w-full min-w-0 rounded-xl bg-transparent px-3 py-2 text-[16px] placeholder:text-[13px] outline-none placeholder:text-ink-soft/60 disabled:text-ink-soft ${className}`} />
           {secret && (
             <button type="button" aria-label={shown ? 'Hide password' : 'Show password'} onClick={() => setShown(!shown)} className="flex size-10 shrink-0 items-center justify-center rounded-xl text-ink-soft hover:text-brand">
               {shown ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
