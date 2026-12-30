@@ -30,6 +30,11 @@ export const PERMISSION = Object.freeze({
 const P = PERMISSION;
 
 /** `scope` limits which records the permissions apply to. */
+/** One panel for each role: its API area, which is also its web address, and its name. */
+export const PANELS = Object.freeze({
+  'super-admin': 'Super Admin Panel', admin: 'Admin Panel', 'branch-manager': 'Branch Manager Panel', 'field-executive': 'Field Executive Panel',
+});
+
 export const ROLE_POLICY = Object.freeze({
   SUPER_ADMIN: { panel: 'super-admin', scope: 'ALL', permissions: Object.values(P) },
   ADMIN: {
@@ -38,11 +43,11 @@ export const ROLE_POLICY = Object.freeze({
     permissions: Object.values(P).filter((p) => ![P.SETTINGS_MANAGE, P.BRANCH_MANAGE].includes(p)),
   },
   BRANCH_MANAGER: {
-    panel: 'admin',
+    panel: 'branch-manager',
     scope: 'BRANCH',
     permissions: [P.LEAD_READ, P.LEAD_EDIT, P.LEAD_ASSIGN, P.LEAD_VERIFY, P.LEAD_APPROVE, P.INVENTORY_MANAGE, P.ENQUIRY_MANAGE, P.BOOKING_MANAGE, P.REPORT_READ],
   },
-  FIELD_EXECUTIVE: { panel: 'admin', scope: 'ASSIGNED', permissions: [P.LEAD_READ, P.LEAD_VERIFY] },
+  FIELD_EXECUTIVE: { panel: 'field-executive', scope: 'ASSIGNED', permissions: [P.LEAD_READ, P.LEAD_VERIFY] },
 });
 
 export const STAFF_ROLE_LABEL = Object.freeze({

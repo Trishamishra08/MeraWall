@@ -2,7 +2,7 @@
 
 Mera Wall is an outdoor wall advertising marketplace. Owners register empty walls, the Mera Wall team verifies them, and advertisers book them.
 
-The platform is **2 mobile apps + 1 public website + 2 admin panels on one common backend**.
+The platform is **2 mobile apps + 1 public website + 4 staff panels on one common backend**.
 
 ## 1. System overview
 
@@ -12,7 +12,9 @@ flowchart TB
     OA["Owner App<br/>wall owners"]
     AA["Advertiser App<br/>businesses, brands"]
     PW["Public Website<br/>everyone"]
-    AP["Admin Panel<br/>Admin, Branch Manager, Field Executive"]
+    AP["Admin Panel<br/>Admin"]
+    BP["Branch Manager Panel<br/>Branch Managers"]
+    FP["Field Executive Panel<br/>Field Executives"]
     SP["Super Admin Panel<br/>Super Admin"]
   end
   subgraph API["Common Backend API"]
@@ -20,6 +22,8 @@ flowchart TB
     R2["/advertiser"]
     R3["/public"]
     R4["/admin"]
+    R6["/branch-manager"]
+    R7["/field-executive"]
     R5["/super-admin"]
     M["Business modules<br/>leads, inventory, bookings, payments, media, notifications, content"]
   end
@@ -27,8 +31,10 @@ flowchart TB
   AA --> R2
   PW --> R3
   AP --> R4
+  BP --> R6
+  FP --> R7
   SP --> R5
-  R1 & R2 & R3 & R4 & R5 --> M
+  R1 & R2 & R3 & R4 & R5 & R6 & R7 --> M
   M --> DB[("MongoDB")]
   M --> EXT["Integrations<br/>SMS/OTP, WhatsApp, push, email, cloud storage, maps"]
 ```
@@ -46,7 +52,9 @@ Three rules keep it clean:
 | Owner App | Wall owners | Register walls, follow requests, see earnings | Built |
 | Advertiser App | Businesses, brands | Find available walls, request a price, follow bookings | Built |
 | Public Website | Everyone | Information, wall registration, available and booked walls | Built |
-| Admin Panel | Admin, Branch Manager, Field Executive | Daily work: leads, verification, inventory, bookings, payments, content | Built |
+| Admin Panel | Admin | Daily work of all branches: leads, bookings, payments, staff, content | Built |
+| Branch Manager Panel | Branch Managers | Daily work of the own branch: leads, verification, inventory, bookings | Built |
+| Field Executive Panel | Field Executives | Assigned walls: visits, reports, posting advertisements | Built |
 | Super Admin Panel | Super Admin | Platform control: admins, roles, branches, settings, global reports | Built |
 
 ## 3. Repository structure
@@ -58,14 +66,16 @@ merawall/
 │   ├── public-website/
 │   ├── owner-app/
 │   ├── advertiser-app/
-│   ├── admin-panel/         Admin, Branch Manager, Field Executive
-│   └── super-admin-panel/   Super Admin
+│   ├── admin-panel/
+│   ├── branch-manager-panel/
+│   ├── field-executive-panel/
+│   └── super-admin-panel/
 ├── packages/
 │   ├── shared/              Statuses, roles, wall options, validation, default content
 │   ├── platform/            Business rules for staff, bookings, payments, branches, content
 │   ├── ui/                  Colours, fonts, basic components
 │   ├── client/              Used by every client: API access, session, OTP form, wall form, app frame, demo mode
-│   └── panel/               All screens of both panels
+│   └── panel/               All screens of the four staff panels
 ├── backend/
 │   ├── .env                 Settings of the API (copy of .env.example)
 │   ├── src/                 config, core, integrations, modules, app.js

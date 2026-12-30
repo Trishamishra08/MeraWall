@@ -61,7 +61,7 @@ export function Select({ label, options, error, hint, all, value, ...rest }) {
 
 export const Check = ({ label, hint, checked, onChange }) => (
   <label className="flex cursor-pointer items-start gap-2.5 py-1 text-[13px]">
-    <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-4 accent-[#8B2E3A]" />
+    <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-4 accent-brand" />
     <span>{label}{hint && <span className="block text-[11px] text-ink-soft">{hint}</span>}</span>
   </label>
 );

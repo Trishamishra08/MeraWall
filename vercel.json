@@ -11,7 +11,7 @@
       "permanent": false
     },
     {
-      "source": "/:app(user|owner|advertiser|admin|super-admin)",
+      "source": "/:app(user|owner|advertiser|admin|branch-manager|field-executive|super-admin)",
       "destination": "/:app/",
       "permanent": false
     }
@@ -32,6 +32,14 @@
     {
       "source": "/admin/:path*",
       "destination": "/admin/index.html"
+    },
+    {
+      "source": "/branch-manager/:path*",
+      "destination": "/branch-manager/index.html"
+    },
+    {
+      "source": "/field-executive/:path*",
+      "destination": "/field-executive/index.html"
     },
     {
       "source": "/super-admin/:path*",

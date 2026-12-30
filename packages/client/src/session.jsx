@@ -7,6 +7,8 @@ export const useSession = () => useContext(SessionContext);
 /** `user` is whoever this client is for; the owner clients also read it as `owner`. status: loading | signedOut | signedIn | error */
 export function SessionProvider({ children }) {
   const [state, setState] = useState(() => ({ status: getToken() ? 'loading' : 'signedOut', user: null }));
+  /** The page the person signed out on: whoever signs in next starts on the first page instead. */
+  const [left, setLeft] = useState('');
 
   const forget = useCallback(() => {
     setToken(null);
@@ -17,6 +19,7 @@ export function SessionProvider({ children }) {
   const signOut = useCallback(() => {
     if (getToken()) api('~/auth/logout', { method: 'POST' }).catch(() => {});
     forget();
+    setLeft(window.location.pathname);
   }, [forget]);
 
   const signIn = useCallback(({ token, user }) => {
@@ -39,6 +42,6 @@ export function SessionProvider({ children }) {
     if (getToken()) refresh();
   }, [refresh, forget]);
 
-  const value = useMemo(() => ({ ...state, owner: state.user, signIn, signOut, refresh }), [state, signIn, signOut, refresh]);
+  const value = useMemo(() => ({ ...state, left, owner: state.user, signIn, signOut, refresh }), [state, left, signIn, signOut, refresh]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

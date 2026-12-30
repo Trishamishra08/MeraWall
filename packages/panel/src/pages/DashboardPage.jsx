@@ -31,7 +31,7 @@ export function DashboardPage() {
             <>
               <Panel title="To do now">
                 {tasks.length === 0 && <p className="text-xs text-ink-soft">Nothing is waiting for you.</p>}
-                <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{tasks.map(([n, label, to]) => <li key={label}><Link to={to} className="flex items-center gap-3 rounded-xl bg-brand-tint px-3 py-2.5 text-xs font-medium hover:bg-[#F8D0C8]"><span className="text-lg font-bold text-brand-dark">{n}</span>{label}</Link></li>)}</ul>
+                <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{tasks.map(([n, label, to]) => <li key={label}><Link to={to} className="flex items-center gap-3 rounded-xl bg-brand-tint px-3 py-2.5 text-xs font-medium hover:bg-nav-on"><span className="text-lg font-bold text-brand-dark">{n}</span>{label}</Link></li>)}</ul>
               </Panel>
               <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
                 {tiles.map(([key, label, to]) => <li key={key}><Card as={Link} to={to} className="block p-3 hover:border-brand"><span className="block text-xl font-semibold">{d.counts[key]}</span><span className="text-[11px] text-ink-soft">{label}</span></Card></li>)}

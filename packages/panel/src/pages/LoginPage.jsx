@@ -1,11 +1,16 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import { loginSchema } from '@merawall/shared';
+import { PANELS, loginSchema } from '@merawall/shared';
 import { DEMO_PASSWORD, Logo, env, send, useForm, useSession } from '@merawall/client';
 import { Button, Card, Skyline, TextInput } from '@merawall/ui';
 import { Problem } from '../ui/parts.jsx';
 
+/** The other panels a person may have been looking for. The Super Admin's is not advertised. */
+const othersThan = (panel) => (panel === 'super-admin' ? [] : Object.keys(PANELS).filter((p) => p !== panel && p !== 'super-admin'));
+
 /** `demoPeople` ([{ label, email }]) are offered in demo mode only. */
-export function LoginPage({ title, demoPeople = [] }) {
+export function LoginPage({ panel, demoPeople = [] }) {
+  const title = PANELS[panel];
+  const others = othersThan(panel);
   const { status, signIn } = useSession();
   const { state } = useLocation();
   const f = useForm({ email: '', password: '' }, loginSchema);
@@ -25,6 +30,11 @@ export function LoginPage({ title, demoPeople = [] }) {
           <Button type="submit" className="w-full" loading={f.busy}>Sign in</Button>
         </form>
         <p className="mt-3 text-center text-[11px] text-ink-soft">Forgot your password? Ask your admin to set a new one.</p>
+        {others.length > 0 && (
+          <p className="mt-3 border-t border-cream-line pt-3 text-center text-[11px] text-ink-soft">
+            Go to: {others.map((p, i) => <span key={p}>{i > 0 && ' | '}<a href={`/${p}/`} className="inline-block py-1 font-semibold text-brand underline">{PANELS[p]}</a></span>)}
+          </p>
+        )}
         {env.isDemo && (
           <div className="mt-4 text-center text-[11px] text-ink-soft">
             <p>Demo mode. Choose a sample person:</p>

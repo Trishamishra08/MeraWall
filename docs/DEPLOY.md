@@ -1,6 +1,6 @@
 # Putting Mera Wall online
 
-The website, both apps and both panels are on Vercel (`vercel.json`), the backend is on Render (`render.yaml`), the database on Atlas and the photos on Cloudinary.
+The website, both apps and the four staff panels are on Vercel (`vercel.json`), the backend is on Render (`render.yaml`), the database on Atlas and the photos on Cloudinary.
 
 ## 1. Backend on Render
 

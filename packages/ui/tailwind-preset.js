@@ -8,6 +8,7 @@ export default {
         ink: { DEFAULT: '#2B1E1A', soft: '#74584C' },
         sand: { DEFAULT: '#D9A58C', light: '#F6DCC8' },
         nav: { DEFAULT: '#FFF8F5', on: '#F8D0C8', off: '#94695F' },
+        side: { DEFAULT: '#4A1712', label: '#F3C9A0' },
         leaf: { DEFAULT: '#6B8F5E', light: '#82977A', rule: '#C4B5A0', title: '#3F261B' },
       },
       fontFamily: {

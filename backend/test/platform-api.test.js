@@ -21,7 +21,10 @@ const T = {}; // tokens by person
 const JPG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(60, 1)]);
 const PHOTO = `data:image/jpeg;base64,${JPG.toString('base64')}`;
 
-async function call(url, { token, method, json, form } = {}) {
+const areaOf = new Map(); // The panel a staff token belongs to.
+/** '/admin/...' goes to the panel of whoever asks, unless `exact`. */
+async function call(path, { token, method, json, form, exact } = {}) {
+  const url = exact ? path : path.replace(/^\/admin(?=\/)/, `/${areaOf.get(token) ?? 'admin'}`);
   const res = await fetch(`${base}/api/v1${url}`, {
     method: method ?? (json || form ? 'POST' : 'GET'),
     headers: { ...(token && { Authorization: `Bearer ${token}` }), ...(json && { 'Content-Type': 'application/json' }) },
@@ -40,7 +43,11 @@ async function signIn(area, mobile) {
   return (await ok(`/${area}/auth/otp/verify`, { json: { mobile, otp: devOtp } })).token;
 }
 const PASSWORD = 'password-1';
-const staffSignIn = async (area, email, password = PASSWORD) => (await ok(`/${area}/auth/login`, { json: { email, password } })).token;
+async function staffSignIn(area, email, password = PASSWORD) {
+  const { token } = await ok(`/${area}/auth/login`, { json: { email, password } });
+  areaOf.set(token, area);
+  return token;
+}
 async function register(token, over = {}) {
   const form = new FormData();
   form.append('data', JSON.stringify({
@@ -87,7 +94,7 @@ before(async () => {
   T.fieldId = (await add({ name: 'Farhan Field', email: 'field@example.com', role: 'FIELD_EXECUTIVE', branchId: T.jaipur })).staffId;
   await add({ name: 'Indore Manager', email: 'indore@example.com', role: 'BRANCH_MANAGER', branchId: T.indore });
   T.indoreFieldId = (await add({ name: 'Indore Field', email: 'indore.field@example.com', role: 'FIELD_EXECUTIVE', branchId: T.indore })).staffId;
-  for (const key of ['admin', 'manager', 'field', 'indore']) T[key] = await staffSignIn('admin', `${key}@example.com`);
+  for (const [key, area] of Object.entries({ admin: 'admin', manager: 'branch-manager', field: 'field-executive', indore: 'branch-manager' })) T[key] = await staffSignIn(area, `${key}@example.com`);
   T.owner = await signIn('owner', '9100000001');
   for (const [key, mobile, company] of [['brand', '9200000001', 'Chai Point'], ['rival', '9200000002', 'Rival Foods']]) {
     T[key] = await signIn('advertiser', mobile);
@@ -106,8 +113,16 @@ test('sign-in: each panel accepts only its own staff', async () => {
   const [unknown, wrong] = [await login('admin', 'nobody@example.com'), await login('admin', 'admin@example.com', 'wrong-password')];
   assert.deepEqual([unknown.status, wrong.status], [400, 400]);
   assert.deepEqual(unknown.body, wrong.body); // does not tell which emails exist
-  assert.equal((await login('admin', 'super@example.com')).status, 403);
-  assert.equal((await login('super-admin', 'admin@example.com')).status, 403);
+  // Neither the password nor the token of one role opens the panel of another.
+  const own = { super: 'super-admin', admin: 'admin', manager: 'branch-manager', field: 'field-executive' };
+  for (const [key, home] of Object.entries(own)) {
+    for (const area of Object.values(own)) {
+      const signedIn = await login(area, `${key}@example.com`);
+      assert.equal(signedIn.status, area === home ? 200 : 403, `${key} on ${area}`);
+      if (area !== home) assert.match(signedIn.body.error.message, /belongs to the .+ Panel/);
+      assert.equal((await call(`/${area}/leads`, { token: T[key], exact: true })).status, area === home ? 200 : 401, `${key} on ${area}`);
+    }
+  }
   assert.equal((await login('admin', ' ADMIN@Example.com ')).status, 200);
   assert.equal((await login('admin', { $ne: '' })).status, 400);
   assert.equal((await call('/admin/auth/otp/request', { json: { mobile: '9000000002' } })).status, 401); // no OTP for staff any more
@@ -192,7 +207,7 @@ test('staff: an Admin cannot create an Admin; switching off works at once and fr
   assert.equal((await call('/admin/staff', { token: T.admin, json: add })).status, 409);
   assert.ok((await call('/admin/staff', { token: T.admin, json: { ...add, email: 'other@example.com', password: 'short' } })).body.error.fields.password);
   assert.ok((await call('/admin/staff', { token: T.admin, json: { ...add, email: 'other@example.com', password: '' } })).body.error.fields.password);
-  const token = await staffSignIn('admin', 'temp@example.com');
+  const token = await staffSignIn('field-executive', 'temp@example.com');
   const id = await register(T.owner, { lengthFt: 42 });
   await ok(`/admin/leads/${id}/assign`, { token: T.manager, json: { staffId } });
   assert.equal((await call('/admin/leads', { token })).status, 200);

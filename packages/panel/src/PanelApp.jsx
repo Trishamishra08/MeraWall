@@ -1,5 +1,5 @@
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
-import { PERMISSION as P, can } from '@merawall/shared';
+import { PANELS, PERMISSION as P, can } from '@merawall/shared';
 import { SignedInOnly, useSession } from '@merawall/client';
 import { ErrorState } from '@merawall/ui';
 import { Shell } from './layout/Shell.jsx';
@@ -29,10 +29,11 @@ function Need({ permission }) {
 
 const page = (permission, routes) => <Route key={permission} element={<Need permission={permission} />}>{routes}</Route>;
 
-export function PanelApp({ title, demoPeople }) {
+export function PanelApp({ panel, demoPeople }) {
+  const title = PANELS[panel];
   return (
     <Routes>
-      <Route path="/login" element={<LoginPage title={title} demoPeople={demoPeople} />} />
+      <Route path="/login" element={<LoginPage panel={panel} demoPeople={demoPeople} />} />
       <Route element={<SignedInOnly />}>
         <Route element={<Shell title={title} />}>
           <Route index element={<DashboardPage />} />

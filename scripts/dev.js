@@ -68,7 +68,7 @@ server.on('error', (err) => {
 });
 server.listen(port, () => {
   console.log(`\n  Mera Wall is running (${built ? 'built files' : env.VITE_DATA_MODE === 'demo' ? 'demo mode' : 'with the backend'})\n`);
-  for (const a of APPS) console.log(`  ${a.title.padEnd(18)} http://localhost:${port}${a.base}`);
+  for (const a of APPS) console.log(`  ${a.title.padEnd(22)} http://localhost:${port}${a.base}`);
   console.log('\n  The first opening of each takes a few seconds.\n');
 });
 

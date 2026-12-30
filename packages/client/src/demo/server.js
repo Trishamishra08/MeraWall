@@ -3,7 +3,7 @@
  * Staff and advertiser rules come from packages/platform, exactly as in the backend.
  */
 import {
-  LEAD_STATUS, LEAD_STATUS_META, PHOTO_SLOTS, PUBLIC_LISTS, PUBLIC_STATUSES, buildTimeline, createLeadSchema, enquirySchema, isListed, leadMessage, publicWallFields,
+  LEAD_STATUS, LEAD_STATUS_META, PANELS, PHOTO_SLOTS, PUBLIC_LISTS, PUBLIC_STATUSES, buildTimeline, createLeadSchema, enquirySchema, isListed, leadMessage, publicWallFields,
   loginSchema, requestOtpSchema, summarizeWalls, toAdvertiserAppContent, toOwnerAppContent, toWebsiteContent, updateOwnerSchema, verifyOtpSchema, fieldErrors,
 } from '@merawall/shared';
 import { Refusal, createPlatform } from '@merawall/platform';
@@ -11,7 +11,6 @@ import { seedAdvertiser, seedOwner } from './seed.js';
 import { load, mediaUrl, save, store, thumbnail } from './store.js';
 
 const OTP = '123456';
-const PANELS = ['admin', 'super-admin'];
 const platform = createPlatform(store);
 const videos = new Map(); // Too large for browser storage: kept until the page is reloaded.
 
@@ -153,7 +152,7 @@ async function route({ path: full, method, body, token }) {
     return { '/owner-app': toOwnerAppContent(content), '/advertiser-app': toAdvertiserAppContent(content), '/website': toWebsiteContent(content) }[rest];
   }
   if (area === 'public') return publicRoute(method, rest, query, body);
-  if (rest === '/auth/login' && PANELS.includes(area)) {
+  if (rest === '/auth/login' && PANELS[area]) {
     const { email, password } = parse(loginSchema, body);
     const { id, user } = await platform.signInStaff(email, password, area);
     return { token: `demo:${area}:${id}`, user };
@@ -172,7 +171,7 @@ async function route({ path: full, method, body, token }) {
   const [, audience, id] = token?.match(/^demo:([^:]+):(.+)$/) ?? [];
   if (audience !== area) throw new Refusal(401, 'Please sign in again');
   const request = { method, path: rest, query, body };
-  if (PANELS.includes(area)) return platform.staff(id, area, request);
+  if (PANELS[area]) return platform.staff(id, area, request);
   if (area === 'advertiser') return platform.advertiser(id, request);
   return ownerRoute(id, method, rest, body);
 }

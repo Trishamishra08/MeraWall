@@ -1,9 +1,15 @@
 # Admin Panels
 
-Two panels, one set of screens (`packages/panel`).
+Four panels, one for each role, and one set of screens (`packages/panel`).
 
-- **Admin Panel** (`/admin/`): Admin, Branch Manager, Field Executive
-- **Super Admin Panel** (`/super-admin/`): Super Admin only
+| Panel | Address | Colour |
+| --- | --- | --- |
+| Super Admin Panel | `/super-admin/` | Maroon |
+| Admin Panel | `/admin/` | Maroon |
+| Branch Manager Panel | `/branch-manager/` | Blue |
+| Field Executive Panel | `/field-executive/` | Green |
+
+An account opens only the panel of its role; the others refuse it and name the right one. Each panel keeps its own sign-in, so an Admin and a Branch Manager can be signed in side by side in one browser. The colours are in each panel's `vite.config.js`.
 
 Staff sign in with email and password. Everyone changes the own name, email, mobile and password in My Account (click your name in the menu). An Admin or Super Admin sets a new password on the Staff page when someone forgot it; a Super Admin who is locked out runs `npm run super-admin -- <email> "<name>"`. The menu shows only what the role can use, and the backend checks every request again.
 
@@ -29,7 +35,7 @@ A branch has districts. A new wall goes to the branch of its district by itself.
 
 ## New leads ring
 
-When an owner registers a wall, the Admin Panel rings for every Admin and for the managers of that branch, on any page, until one of them presses **Accept**. Contacting or rejecting the lead stops it too. The ring starts within 10 seconds, or up to a minute later if the tab has long been in the background.
+When an owner registers a wall, the panel rings for every Admin and for the managers of that branch, on any page, until one of them presses **Accept**. Contacting or rejecting the lead stops it too. The ring starts within 10 seconds, or up to a minute later if the tab has long been in the background.
 
 The panel must be open and signed in. A browser plays sound only after a click or key press on the page, so after a reload the box says "Click anywhere to turn on the ring".
 

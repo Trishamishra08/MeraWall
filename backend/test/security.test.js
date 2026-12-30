@@ -150,17 +150,17 @@ test('staff change their own account, and the database holds only a hash', async
   const own = { name: 'Farhan', email: 'farhan@example.com', mobile: '' };
   const added = await call('/super-admin/staff', { token: boss, json: { ...own, role: 'FIELD_EXECUTIVE', branchId: branch.body.branchId, password: PASSWORD } });
   assert.ok(!JSON.stringify(added.body).includes('assword'));
-  const [here, elsewhere] = [await staffSignIn('admin', own.email), await staffSignIn('admin', own.email)];
-  const save = (json, token = here) => call('/admin/profile', { token, method: 'PUT', json: { ...own, ...json } });
+  const [here, elsewhere] = [await staffSignIn('field-executive', own.email), await staffSignIn('field-executive', own.email)];
+  const save = (json, token = here) => call('/field-executive/profile', { token, method: 'PUT', json: { ...own, ...json } });
 
   // Name and mobile need no password; a role in the request is ignored.
   assert.equal((await save({ name: 'Farhan Ali', mobile: '9000000044', role: 'ADMIN' })).body.role, 'FIELD_EXECUTIVE');
   for (const json of [{ newPassword: 'password-3' }, { newPassword: 'password-3', currentPassword: 'wrong' }, { email: 'new@example.com' }]) assert.ok((await save(json)).body.error.fields.currentPassword);
   assert.equal((await save({ email: 'super@example.com', currentPassword: PASSWORD })).status, 409);
   assert.equal((await save({ email: 'farhan.ali@example.com', newPassword: 'password-3', currentPassword: PASSWORD })).status, 200);
-  assert.deepEqual([await works('admin', here), await works('admin', elsewhere)], [true, false]);
-  assert.equal((await login('admin', own.email)).status, 400);
-  await staffSignIn('admin', 'farhan.ali@example.com', 'password-3');
+  assert.deepEqual([await works('field-executive', here), await works('field-executive', elsewhere)], [true, false]);
+  assert.equal((await login('field-executive', own.email)).status, 400);
+  await staffSignIn('field-executive', 'farhan.ali@example.com', 'password-3');
 
   const saved = await mongoose.model('Staff').findOne({ email: 'farhan.ali@example.com' }).lean();
   assert.match(saved.passwordHash, /^scrypt:/);

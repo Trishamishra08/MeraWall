@@ -9,7 +9,9 @@ A signed-in request sends `Authorization: Bearer <token>`. Each area accepts onl
 | `/public`, `/content` | Everyone, no sign-in |
 | `/owner` | Wall owners |
 | `/advertiser` | Advertisers |
-| `/admin` | Admin, Branch Manager, Field Executive |
+| `/admin` | Admin |
+| `/branch-manager` | Branch Manager |
+| `/field-executive` | Field Executive |
 | `/super-admin` | Super Admin |
 
 ## Where the code is
@@ -28,7 +30,7 @@ A signed-in request sends `Authorization: Bearer <token>`. Each area accepts onl
 | `backend/src/modules/owners/`, `leads/`, `payments/`, `notifications/` | What an owner can do | One folder per subject |
 | `backend/src/modules/media/` | Checks uploaded photos and videos | Fake files are found before they are stored |
 | `backend/src/modules/enquiries/`, `public/`, `content/` | What the website needs | Never returns private details |
-| `backend/src/modules/platform/` | Connects the business rules to MongoDB, and to the `/advertiser`, `/admin` and `/super-admin` areas | The rules do not know which database is used |
+| `backend/src/modules/platform/` | Connects the business rules to MongoDB, and to the `/advertiser` area and the four staff areas | The rules do not know which database is used |
 | `packages/platform/src/leads.js` | Lead steps, visit, agreement, publish | Business rules, shared with demo mode |
 | `packages/platform/src/bookings.js` | Request, price, accept, post, complete | |
 | `packages/platform/src/money.js` | Owner rent and advertiser invoices | |
@@ -41,13 +43,13 @@ Inside a module: `*.routes.js` receives the request, `*.service.js` holds the ru
 
 ## Sign-in
 
-`/<area>` stands for `owner`, `advertiser`, `admin` or `super-admin`. Owners and advertisers sign in with an OTP, staff with email and password. The other routes are the same for all.
+`/<area>` stands for `owner`, `advertiser`, `admin`, `branch-manager`, `field-executive` or `super-admin`. Owners and advertisers sign in with an OTP, staff with email and password. The other routes are the same for all.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | POST | `/<area>/auth/otp/request` | `{ mobile }`: sends an OTP. Owner and advertiser only |
 | POST | `/<area>/auth/otp/verify` | `{ mobile, otp }`: answers `{ token, user }`. Owner and advertiser only |
-| POST | `/<area>/auth/login` | `{ email, password }`: answers `{ token, user }`. Admin and super-admin only |
+| POST | `/<area>/auth/login` | `{ email, password }`: answers `{ token, user }`. The four staff areas only |
 | GET | `/<area>/auth/sessions` | Where I am signed in |
 | POST | `/<area>/auth/logout` | Ends this sign-in |
 | POST | `/<area>/auth/logout-all` | Ends every sign-in of this person |
@@ -114,7 +116,7 @@ Register Your Wall on the website uses the owner sign-in and `POST /owner/walls`
 
 ## Staff
 
-The same routes exist under `/admin` and `/super-admin`. The role decides what is allowed: SA Super Admin, A Admin, BM Branch Manager (own branch), FE Field Executive (assigned walls).
+Every role has its own area: `/admin`, `/branch-manager`, `/field-executive` and `/super-admin`. An account works only in the area of its role. The routes below are written with `/admin` and are the same in all four. The role decides what is allowed: SA Super Admin, A Admin, BM Branch Manager (own branch), FE Field Executive (assigned walls).
 
 | Method | Path | Purpose | Who |
 | --- | --- | --- | --- |

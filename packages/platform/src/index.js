@@ -2,7 +2,7 @@
  * Business rules for staff and advertisers, written once.
  * `store` is where records live: MongoDB in the backend, browser storage in demo mode.
  */
-import { ROLE_POLICY, can } from '@merawall/shared';
+import { PANELS, ROLE_POLICY, can } from '@merawall/shared';
 import { closeOwner, setOwnerPhoto } from './account.js';
 import { advertiserRoutes, advertiserView } from './advertiser.js';
 import { advertiserBookingRoutes, staffBookingRoutes } from './bookings.js';
@@ -36,7 +36,7 @@ export function createPlatform(store) {
     return (await route.handler({ actor, params: route.params, query, body, sessionId })) ?? null;
   }
 
-  /** Checked on every request, so switching someone off works at once. `panel` is 'admin' or 'super-admin'. */
+  /** Checked on every request, so switching someone off works at once. `panel` is a key of PANELS. */
   async function staffActor(filter, panel) {
     const staff = await store.one('staff', { ...filter, active: true });
     return staff && ROLE_POLICY[staff.role].panel === panel ? staff : null;
@@ -63,7 +63,8 @@ export function createPlatform(store) {
       const staff = await store.one('staff', { email, active: true });
       // One answer for a wrong email and a wrong password, so nobody can find out who works here.
       if (!(await store.checkPassword(password, staff?.passwordHash))) refuse(400, 'Email or password is not correct');
-      if (ROLE_POLICY[staff.role].panel !== panel) refuse(403, panel === 'admin' ? 'Please sign in on the Super Admin Panel.' : 'This account is not a Super Admin. Please use the Admin Panel.');
+      const own = ROLE_POLICY[staff.role].panel;
+      if (own !== panel) refuse(403, `This account belongs to the ${PANELS[own]}. Please sign in there.`);
       return { id: staff.staffId, user: await staffProfile(staff) };
     },
     async signInAdvertiser(mobile) {

@@ -10,7 +10,7 @@ const forward = (call) => async (req, res) => {
   return res.json(result);
 };
 
-/** One panel: `panel` is 'admin' or 'super-admin'. Photos arrive inside the JSON, but only from signed-in staff. */
+/** One panel: `panel` is a key of PANELS. Photos arrive inside the JSON, but only from signed-in staff. */
 export function staffApi(panel) {
   const router = Router();
   router.use('/auth', express.json({ limit: '10kb' }), passwordRoutes({
