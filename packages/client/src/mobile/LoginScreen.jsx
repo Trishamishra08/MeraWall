@@ -45,6 +45,9 @@ function Curve({ banner }) {
   );
 }
 
+/** After signing in: the page the person wanted, for example a wall from the website. Not Profile, because that is where they signed out. */
+const pageAfter = (from) => (from && from !== '/profile' ? from : '/');
+
 /**
  * Serves /login and /signup. Both use the OTP; signing up also asks for the fields in `signUp`. `texts`: 'o' or 'a', the app's part of TEXTS.
  * Several `banners` become a slider. All need a 5:3 picture, like LoginBanner.
@@ -56,7 +59,7 @@ export function LoginScreen({ texts, signUp, banners = STANDARD }) {
   const [banner, setBanner] = useState(0);
   const joining = location.pathname === '/signup';
   const heading = `${texts}.${joining ? 'signup' : 'login'}`;
-  if (status === 'signedIn') return <Navigate to={location.state?.from ?? '/'} replace />;
+  if (status === 'signedIn') return <Navigate to={pageAfter(location.state?.from)} replace />;
   return (
     <div className="flex min-h-dvh flex-col bg-white">
       <BannerSlider slides={banners.map((b) => <Slide key={b.key}>{b}</Slide>)} dots="bottom-[52px]" onChange={setBanner} />

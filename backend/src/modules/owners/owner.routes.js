@@ -10,6 +10,10 @@ export function ownerRoutes() {
   router.put('/', async (req, res) => {
     res.json(toOwnerView(await updateOwner(req.userId, parse(updateOwnerSchema, req.body))));
   });
+  router.put('/photo', async (req, res) => {
+    await platform.setOwnerPhoto(req.userId, req.body);
+    res.json(toOwnerView(await getOwner(req.userId)));
+  });
   router.delete('/', async (req, res) => {
     await platform.closeOwner(req.userId);
     res.status(204).end();

@@ -53,6 +53,7 @@ export function createApp() {
   // The panels read their own requests, because photos make them larger.
   app.use('/api/v1/admin', staffApi('admin'));
   app.use('/api/v1/super-admin', staffApi('super-admin'));
+  app.use('/api/v1/owner/profile/photo', express.json({ limit: '1mb' }));
   app.use(express.json({ limit: '100kb' }));
 
   if (env.storageDriver === 'local') app.use('/media', express.static(env.uploadDir, { index: false, maxAge: '7d', immutable: true }));

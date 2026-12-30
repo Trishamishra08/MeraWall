@@ -81,6 +81,29 @@ test('OTP: wrong code refused, resend limited, five tries, used once', async () 
   assert.equal(late.status, 400);
 });
 
+test('an owner adds, changes and removes a profile picture', async () => {
+  const token = await signIn('9000000088');
+  const put = (photo) => call('/owner/profile/photo', { token, method: 'PUT', json: { photo } });
+  // Larger than the usual 100 KB limit of a request.
+  const picture = `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(150_000)]).toString('base64')}`;
+  const first = await put(picture);
+  assert.equal(first.status, 200);
+  assert.equal((await fetch(base + first.body.photo)).status, 200);
+  await call('/owner/profile', { token, method: 'PUT', json: { name: 'Meena', whatsapp: '9000000088', city: 'Jaipur' } });
+  assert.equal((await call('/owner/profile', { token })).body.photo, first.body.photo);
+  const second = await put(picture);
+  assert.notEqual(second.body.photo, first.body.photo);
+  assert.equal((await fetch(base + first.body.photo)).status, 404);
+  for (const bad of ['https://evil.example/x.jpg', `data:image/jpeg;base64,${Buffer.from('<script>').toString('base64')}`]) assert.equal((await put(bad)).status, 400);
+  assert.equal((await call('/owner/profile/photo', { method: 'PUT', json: { photo: '' } })).status, 401);
+  assert.equal((await put('')).body.photo, '');
+  assert.equal((await fetch(base + second.body.photo)).status, 404);
+  assert.equal((await put(picture)).status, 200);
+  const { photo } = (await call('/owner/profile', { token })).body;
+  assert.equal((await call('/owner/profile', { token, method: 'DELETE' })).status, 204);
+  assert.equal((await fetch(base + photo)).status, 404);
+});
+
 test('owner routes need an owner token', async () => {
   assert.equal((await call('/owner/walls')).status, 401);
   assert.equal((await call('/owner/walls', { token: await startSession('507f1f77bcf86cd799439011', 'staff') })).status, 401);

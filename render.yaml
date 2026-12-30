@@ -15,7 +15,7 @@ services:
       - { key: NODE_VERSION, value: 24.19.0 }
       - { key: JWT_SECRET, generateValue: true }
       - { key: STORAGE_DRIVER, value: cloudinary }
-      - { key: TRUST_PROXY, value: "1" }
+      - { key: TRUST_PROXY, value: "3" }
       # Trial only: these made-up numbers see their OTP on the screen, everyone else is refused. Replace with an SMS provider at launch.
       - { key: OTP_DRIVER, value: test }
       # Asked for when the Blueprint is created

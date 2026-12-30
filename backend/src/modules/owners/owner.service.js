@@ -1,8 +1,9 @@
 import { unauthorized } from '../../core/errors.js';
+import { storage } from '../../integrations/storage.js';
 import { Owner } from './owner.model.js';
 
 export const toOwnerView = (o) => ({
-  id: o.id, mobile: o.mobile, name: o.name, whatsapp: o.whatsapp, city: o.city, createdAt: o.createdAt,
+  id: o.id, mobile: o.mobile, name: o.name, whatsapp: o.whatsapp, city: o.city, photo: o.photo ? storage.publicUrl(o.photo) : '', createdAt: o.createdAt,
 });
 
 export const findOrCreateOwner = (mobile) =>

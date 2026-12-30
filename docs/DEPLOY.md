@@ -42,4 +42,4 @@ Then Deployments > Redeploy. These values are built into the pages, so every cha
 - An SMS provider in place of `OTP_DRIVER=test`, and a paid Render plan.
 - New, long passwords for all staff, and new Atlas and Cloudinary secrets.
 - Remove the sample data, and make regular backups (`npm run backup`).
-- Check `TRUST_PROXY`: the sign-in limits need the visitor's real address.
+- `TRUST_PROXY` is 3 for Render. Check it again on another host: the sign-in limits need the visitor's real address.

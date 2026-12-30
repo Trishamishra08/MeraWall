@@ -12,6 +12,8 @@ const wallId = z.string().trim().regex(/^MW-\d+$/, 'Enter a wall ID such as MW-1
 
 /** Photos travel as small JPEGs inside the request. The server checks the bytes again. */
 export const photoSchema = z.string({ error: 'Add a photo' }).regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, 'Use a JPG, PNG or WebP photo').max(4_000_000, 'Photo is too large');
+/** A person's own picture: '' removes it. */
+export const ownPhotoSchema = z.object({ photo: z.union([z.literal(''), photoSchema], { error: 'Use a JPG, PNG or WebP photo' }) });
 
 export const reasonSchema = z.object({ reason: text('Reason', 300) });
 export const remarkSchema = z.object({ text: text('Remark', 500) });

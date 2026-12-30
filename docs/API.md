@@ -82,6 +82,7 @@ Register Your Wall on the website uses the owner sign-in and `POST /owner/walls`
 | --- | --- | --- |
 | GET | `/owner/profile` | My profile |
 | PUT | `/owner/profile` | Change name, WhatsApp, city |
+| PUT | `/owner/profile/photo` | `{ photo }`: a new profile picture as photo data, or `''` to remove it |
 | DELETE | `/owner/profile` | Delete my account |
 | GET | `/owner/walls` | My walls |
 | GET | `/owner/walls/summary` | Counts and rent for Home |

@@ -5,6 +5,8 @@ const schema = new mongoose.Schema({
   name: { type: String, default: '' },
   whatsapp: { type: String, default: '' },
   city: { type: String, default: '' },
+  /** Storage key of the profile picture. */
+  photo: { type: String, default: '' },
 }, { timestamps: true });
 
 export const Owner = mongoose.model('Owner', schema);

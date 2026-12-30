@@ -51,7 +51,7 @@ async function publicRoute(method, path, query, body) {
   throw new Refusal(404, 'Route not found');
 }
 
-const ownerView = ({ id, mobile, name, whatsapp, city, createdAt }) => ({ id, mobile, name, whatsapp, city, createdAt });
+const ownerView = ({ id, mobile, name, whatsapp, city, photo, createdAt }) => ({ id, mobile, name, whatsapp, city, photo: mediaUrl(photo) ?? '', createdAt });
 
 /** What an owner may see: no staff remarks, visit report, branch or duplicate flag. */
 function wallView(w) {
@@ -101,6 +101,7 @@ async function ownerRoute(ownerId, method, path, body) {
   switch (`${method} ${path}`) {
     case 'GET /profile': return ownerView(owner);
     case 'PUT /profile': return ownerView(await store.update('owners', { id: ownerId }, { set: parse(updateOwnerSchema, body) }));
+    case 'PUT /profile/photo': return ownerView(await platform.setOwnerPhoto(ownerId, body));
     case 'DELETE /profile': return platform.closeOwner(ownerId);
     case 'GET /walls': return (await mine('leads')).map(wallView);
     case 'GET /walls/summary': return summarizeWalls(await mine('leads'));

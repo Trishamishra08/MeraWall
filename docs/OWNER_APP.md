@@ -57,6 +57,7 @@ All paths start with `/api/v1`. Everything except sign-in and content needs an o
 | POST | `/owner/auth/otp/request` | Send OTP |
 | POST | `/owner/auth/otp/verify` | Sign in |
 | GET, PUT | `/owner/profile` | Read or change profile |
+| PUT | `/owner/profile/photo` | Add, change or remove the profile picture |
 | DELETE | `/owner/profile` | Delete the account. Refused while a wall is booked or rent is due |
 | GET | `/owner/walls` | List my walls |
 | GET | `/owner/walls/summary` | Home counts and rent |

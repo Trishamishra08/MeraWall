@@ -1,12 +1,21 @@
 /** Closing an account, as Google Play and the App Store require. Money and booking records stay, without the person's details. */
-import { LEAD_STATUS as S, OPEN_BOOKINGS, BOOKING_STATUS as B, RUNNING_BOOKINGS } from '@merawall/shared';
+import { LEAD_STATUS as S, OPEN_BOOKINGS, BOOKING_STATUS as B, RUNNING_BOOKINGS, ownPhotoSchema } from '@merawall/shared';
 import { bookingService } from './bookings.js';
-import { refuse } from './core.js';
+import { parse, refuse } from './core.js';
 
 const GONE = 'Deleted account';
 
 /** Photos left behind are only wasted space, so trouble here never stops the deletion. */
 const dropPhotos = (store, keys) => store.removeMedia(keys.filter(Boolean)).catch((err) => console.error('Photos not removed', err));
+
+/** Sets or removes the owner's profile picture. The old one is deleted. */
+export async function setOwnerPhoto({ store }, ownerId, body) {
+  const { photo } = parse(ownPhotoSchema, body);
+  const before = await store.one('owners', { id: ownerId });
+  const owner = await store.update('owners', { id: ownerId }, { set: { photo: photo ? await store.savePhoto(photo) : '' } });
+  await dropPhotos(store, [before?.photo]);
+  return owner;
+}
 
 export async function closeAdvertiser(ctx, actor) {
   const { store } = ctx;
@@ -70,6 +79,7 @@ export async function closeOwner(ctx, ownerId) {
     await dropPhotos(store, [...lead.media.map((m) => m.key), ...(lead.visit?.photos ?? [])]);
   }
   await store.remove('notifications', { ownerId });
+  await dropPhotos(store, [(await store.one('owners', { id: ownerId }))?.photo]);
   await store.remove('owners', { id: ownerId });
   await store.endSessions('owner', ownerId);
   await ctx.log({ name: 'Owner' }, 'Deleted own account', '', `${leads.length} walls`);
