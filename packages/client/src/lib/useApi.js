@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
 
+/** Tells every open screen that records changed, so it loads again quietly. */
+export const announceUpdate = () => window.dispatchEvent(new Event('merawall:updated'));
+
 /**
  * Load a path on mount and whenever it changes. Late answers for an old path are ignored.
  * The data also refreshes quietly when the person returns to the tab or something changed elsewhere.

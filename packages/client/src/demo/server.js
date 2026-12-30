@@ -85,7 +85,7 @@ async function createWall(owner, form) {
     address: { line: input.address, city: input.city, district: input.district, state: input.state, pincode: input.pincode },
     location: input.location, wallType: input.wallType, adMedium: input.adMedium, ownership: input.ownership, facing: input.facing,
     size: { lengthFt: input.lengthFt, heightFt: input.heightFt, areaSqFt: input.areaSqFt }, rent: { amount: input.rentAmount, period: input.rentPeriod }, media,
-    status: LEAD_STATUS.NEW, history: [{ status: LEAD_STATUS.NEW, at: new Date().toISOString(), by: 'owner' }], branchId: '', assignedTo: '', remarks: [], published: true, bookingId: '',
+    status: LEAD_STATUS.NEW, awaitingAccept: true, history: [{ status: LEAD_STATUS.NEW, at: new Date().toISOString(), by: 'owner' }], branchId: '', assignedTo: '', remarks: [], published: true, bookingId: '',
   });
   if (!owner.name) await store.update('owners', { id: owner.id }, { set: { name: input.ownerName, city: input.city } });
   await store.insert('notifications', { ownerId: owner.id, ...leadMessage(wall) });

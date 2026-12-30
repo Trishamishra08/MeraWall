@@ -36,6 +36,9 @@ const schema = new Schema({
   history: [{ _id: false, status: String, at: Date, by: String }],
   rejectionReason: String,
   // Staff-only: never included in owner views.
+  // The Admin Panel rings while this is true. Leads from before this field existed do not ring.
+  awaitingAccept: { type: Boolean, default: false },
+  accepted: Schema.Types.Mixed, // { by, at }
   duplicateOf: String,
   branchId: { type: String, default: '' },
   assignedTo: { type: String, default: '' },
@@ -53,6 +56,8 @@ schema.index({ status: 1, createdAt: -1 });
 schema.index({ status: 1, 'address.city': 1, createdAt: -1 });
 schema.index({ branchId: 1, createdAt: -1 });
 schema.index({ assignedTo: 1 });
+// Asked every few seconds by every open panel.
+schema.index({ awaitingAccept: 1 }, { partialFilterExpression: { awaitingAccept: true } });
 schema.index({ 'contact.mobile': 1, 'address.pincode': 1 });
 
 export const Lead = mongoose.model('Lead', schema);

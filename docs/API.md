@@ -124,6 +124,8 @@ The same routes exist under `/admin` and `/super-admin`. The role decides what i
 | POST | `/admin/notifications/read` | Mark all as read | All |
 | GET | `/admin/dashboard` | Counts for every status | All |
 | GET | `/admin/leads` | Wall leads. With `?page=1`: pages, search and filters, see below | All |
+| GET | `/admin/leads/incoming` | New leads nobody has accepted yet; the panel rings for these | SA A BM |
+| POST | `/admin/leads/:id/accept` | Accept a new lead: stops the ring for everyone. 409 if someone else was first | SA A BM |
 | GET | `/admin/leads/:id` | One lead with everything | All |
 | PUT | `/admin/leads/:id` | Edit owner and wall details | SA A BM |
 | POST | `/admin/leads/:id/remarks` | Internal remark | All |

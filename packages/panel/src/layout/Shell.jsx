@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { LogOut, Menu, X } from 'lucide-react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { STAFF_ROLE_LABEL } from '@merawall/shared';
+import { PERMISSION as P, ROLE_POLICY, STAFF_ROLE_LABEL, can } from '@merawall/shared';
 import { BellLink, Logo, NotificationPopup, useSession } from '@merawall/client';
+import { LeadRing } from './LeadRing.jsx';
 import { navFor } from './nav.js';
 
 /** The longest matching address is the current page: /leads/new is not also /leads. */
@@ -60,6 +61,8 @@ export function Shell({ title }) {
       </dialog>
       <main><Outlet /></main>
       <NotificationPopup className="ml-auto max-w-[420px]" />
+      {/* The same people who get the "New wall lead" alert. */}
+      {ROLE_POLICY[user.role].panel === 'admin' && can(user.role, P.LEAD_ASSIGN) && <LeadRing />}
     </div>
   );
 }

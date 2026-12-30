@@ -132,6 +132,30 @@ test('a new lead reaches the right branch, alerts staff, and stays inside the br
   assert.deepEqual((await ok('/admin/leads', { token: T.field })).map((l) => l.leadId), [id]);
 });
 
+test('a new lead rings until one person accepts it', async () => {
+  const id = await register(T.owner, { lengthFt: 43 });
+  const rings = async (token) => (await ok('/admin/leads/incoming', { token })).some((l) => l.leadId === id);
+  const accept = (token, lead = id) => call(`/admin/leads/${lead}/accept`, { token, method: 'POST' });
+  assert.deepEqual([await rings(T.admin), await rings(T.manager), await rings(T.indore)], [true, true, false]);
+  assert.equal((await call('/admin/leads/incoming', { token: T.field })).status, 403);
+  assert.deepEqual([(await accept(T.field)).status, (await accept(T.indore)).status], [403, 404]);
+  assert.equal(await rings(T.admin), true);
+
+  const both = await Promise.all([accept(T.admin), accept(T.manager)]);
+  assert.deepEqual(both.map((r) => r.status).sort(), [200, 409]);
+  const lead = both.find((r) => r.status === 200).body;
+  assert.deepEqual([lead.status, lead.awaitingAccept], ['NEW', false]);
+  assert.match(both.find((r) => r.status === 409).body.error.message, new RegExp(lead.accepted.by));
+  assert.deepEqual([await rings(T.admin), await rings(T.manager)], [false, false]);
+  assert.ok(!('accepted' in await ok(`/owner/walls/${id}`, { token: T.owner })));
+
+  // Rejecting or contacting it also answers the ring.
+  const other = await register(T.owner, { lengthFt: 44 });
+  await ok(`/admin/leads/${other}/status`, { token: T.admin, json: { status: 'REJECTED', reason: 'Not a wall' } });
+  assert.ok(!(await ok('/admin/leads/incoming', { token: T.admin })).some((l) => l.leadId === other));
+  assert.equal((await accept(T.admin, other)).status, 409);
+});
+
 test('roles: a field executive verifies but cannot approve, edit or manage', async () => {
   const id = await register(T.owner, { lengthFt: 41 });
   await ok(`/admin/leads/${id}/assign`, { token: T.admin, json: { staffId: T.fieldId } });

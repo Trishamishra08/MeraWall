@@ -1,7 +1,7 @@
 /** What the clients share, apart from their own pages. */
 export { env, links } from './config/env.js';
 export { api, ApiError, areaKey, configureClient, mediaUrl } from './lib/api.js';
-export { useApi } from './lib/useApi.js';
+export { announceUpdate, useApi } from './lib/useApi.js';
 export * from './lib/format.js';
 export { SessionProvider, useSession } from './session.jsx';
 export { ContentProvider, useContent, usePicture, useText } from './content.jsx';

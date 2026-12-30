@@ -32,6 +32,7 @@ export async function submitLead(ownerId, input, files) {
       rent: { amount: input.rentAmount, period: input.rentPeriod },
       media,
       status: LEAD_STATUS.NEW,
+      awaitingAccept: true,
       history: [{ status: LEAD_STATUS.NEW, at: new Date(), by: 'owner' }],
     });
   } catch (err) {

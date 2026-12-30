@@ -27,6 +27,12 @@ A field executive never sees prices, payments or an advertiser's phone number.
 
 A branch has districts. A new wall goes to the branch of its district by itself. A district belongs to one branch only. A wall outside every district has no branch, and Admin or Super Admin chooses one on the wall's page.
 
+## New leads ring
+
+When an owner registers a wall, the Admin Panel rings for every Admin and for the managers of that branch, on any page, until one of them presses **Accept**. Contacting or rejecting the lead stops it too. The ring starts within 10 seconds, or up to a minute later if the tab has long been in the background.
+
+The panel must be open and signed in. A browser plays sound only after a click or key press on the page, so after a reload the box says "Click anywhere to turn on the ring".
+
 ## What each step needs
 
 | Step | Needs |
@@ -54,7 +60,7 @@ A branch has districts. A new wall goes to the branch of its district by itself.
 | Search and filters: city, date, status | Wall lists |
 | Website CMS: banner, logo, all texts, pictures and fonts of the website and both apps, policies, About, services, contact, FAQs, blogs, testimonials, cities | Website and Apps |
 | Activity history, duplicate check | Activity History; "Duplicate?" mark on a lead |
-| New lead notification | Bell and pop-up in the panel |
+| New lead notification | Bell, pop-up and a ring in the panel |
 
 ## Payments
 

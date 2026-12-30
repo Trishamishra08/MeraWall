@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Download, ExternalLink, MapPin, Pencil } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { AD_MEDIUMS, FACINGS, LEAD_STATUS as S, OWNERSHIPS, PERMISSION as P, PHOTO_SLOTS, ROLE_POLICY, WALL_TYPES, can, formatRupees, monthlyRent } from '@merawall/shared';
-import { formatDate, formatRent, formatSize, mapsLink, mediaUrl, send, toPhotoData, Tracking, useAction, useApi, useSession } from '@merawall/client';
+import { announceUpdate, formatDate, formatRent, formatSize, mapsLink, mediaUrl, send, toPhotoData, Tracking, useAction, useApi, useSession } from '@merawall/client';
 import { Button, ErrorState, Field, StatusBadge, buttonClass } from '@merawall/ui';
 import { Contact, Loaded, Modal, Page, Panel, Problem, ReasonModal, Rows, Select } from '../ui/parts.jsx';
 import { AgreementForm, EditLead, VisitForm } from './LeadForms.jsx';
@@ -23,18 +23,21 @@ const HELP = {
 const tomorrow = () => new Date(Date.now() + 86_400_000).toLocaleDateString('en-CA');
 
 function NextStep({ lead, show }) {
+  const { user } = useSession();
   const { busy, error, fields, run } = useAction();
   const [open, setOpen] = useState('');
   const [visitAt, setVisitAt] = useState(tomorrow);
   const can2 = (s) => lead.actions.includes(s);
-  const move = async (body) => { const next = await run(() => send(`/leads/${lead.leadId}/status`, body)); if (next) show(next); return next; };
+  const move = async (body) => { const next = await run(() => send(`/leads/${lead.leadId}/status`, body)); if (next) { show(next); announceUpdate(); } return next; };
+  const accept = async () => { const next = await run(() => send(`/leads/${lead.leadId}/accept`)); if (next) show(next); announceUpdate(); };
   const waiting = lead.status === S.UNDER_VERIFICATION && !can2(S.APPROVED);
   return (
     <Panel title="Next step">
       <p className="mb-3 text-xs text-ink-soft">{waiting ? 'Your report is sent. The branch manager decides next.' : HELP[lead.status]}</p>
       <div className="space-y-2.5">
         <Contact mobile={lead.contact.mobile} whatsapp={lead.contact.whatsapp} text={`Hello ${lead.contact.name}, this is Mera Wall about your wall ${lead.leadId}.`} />
-        {can2(S.CONTACTED) && <Button className="w-full" loading={busy} onClick={() => move({ status: S.CONTACTED })}>Mark as contacted</Button>}
+        {lead.awaitingAccept && can(user.role, P.LEAD_ASSIGN) && <Button className="w-full" loading={busy} onClick={accept}>Accept lead</Button>}
+        {can2(S.CONTACTED) && <Button variant={lead.awaitingAccept ? 'outline' : undefined} className="w-full" loading={busy} onClick={() => move({ status: S.CONTACTED })}>Mark as contacted</Button>}
         {can2(S.SITE_VISIT_PENDING) && (
           <div className="space-y-2.5 rounded-xl bg-cream-deep p-3">
             <Field label="Visit date" error={fields.visitAt}>{(aria) => <input {...aria} type="date" value={visitAt} onChange={(e) => setVisitAt(e.target.value)} className="min-h-10 w-full rounded-xl border border-cream-line bg-white px-3 text-[13px]" />}</Field>
@@ -149,6 +152,7 @@ function Lead({ lead, show }) {
               ['Owner', lead.contact.name], ['Mobile', lead.contact.mobile], ['WhatsApp', lead.contact.whatsapp], ['Address', `${a.line}, ${a.city}, ${a.district}, ${a.state} ${a.pincode}`],
               ['Wall type', WALL_TYPES[lead.wallType]], ['Suitable for', AD_MEDIUMS[lead.adMedium]], ['Size', formatSize(lead.size)], ['Available area', `${lead.size.areaSqFt} sq ft`],
               ['Ownership', OWNERSHIPS[lead.ownership]], ['Facing', FACINGS[lead.facing]], ['Expected rent', `${formatRent(lead.rent)}${lead.rent.period === 'YEARLY' ? ` (${formatRupees(monthlyRent(lead.rent))} / month)` : ''}`], ['Submitted', formatDate(lead.createdAt)],
+              lead.accepted && ['Accepted by', `${lead.accepted.by}, ${formatDate(lead.accepted.at)}`],
             ]} />
             <a href={mapsLink(lead.location)} target="_blank" rel="noreferrer" className={buttonClass('outline', 'mt-3 w-full')}><MapPin size={16} aria-hidden="true" />Open in Google Maps<ExternalLink size={13} aria-hidden="true" /></a>
           </Panel>

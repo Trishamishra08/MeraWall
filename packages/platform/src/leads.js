@@ -23,7 +23,8 @@ export async function moveLead(ctx, lead, to, { by, reason, set = {} }) {
   if (!canTransition(lead.status, to)) refuse(409, `${lead.status} cannot move to ${to}`);
   if (to === S.REJECTED && !reason) refuse(400, 'A reason is required to reject a lead', { reason: 'Reason is required' });
   const updated = await ctx.store.update('leads', { leadId: lead.leadId, status: lead.status }, {
-    set: { status: to, ...(reason && { rejectionReason: reason }), ...set },
+    // Any step means somebody has taken it up, so the panel stops ringing.
+    set: { status: to, awaitingAccept: false, ...(reason && { rejectionReason: reason }), ...set },
     push: { history: { status: to, at: ctx.now(), by } },
   });
   if (!updated) refuse(409, 'This wall was changed by someone else. Please reload.');
@@ -89,6 +90,7 @@ export function leadRoutes(ctx) {
     ...row(lead, names),
     contact: lead.contact, address: lead.address, ownership: lead.ownership, media: lead.media.map(photo),
     timeline: buildTimeline(lead.history), history: lead.history, rejectionReason: lead.rejectionReason ?? null, remarks: [...(lead.remarks ?? [])].reverse(),
+    awaitingAccept: lead.awaitingAccept === true && lead.status === S.NEW, accepted: lead.accepted ?? null,
     visit: lead.visit ? { ...lead.visit, photos: lead.visit.photos.map(store.mediaUrl) } : null, agreement: lead.agreement ?? null,
     // The panel offers exactly the steps this person may take.
     actions: LEAD_STATUS_META[lead.status].next.filter((s) => STATUS_PERMISSION[s] && can(actor.role, STATUS_PERMISSION[s])
@@ -118,6 +120,11 @@ export function leadRoutes(ctx) {
       }
       const [leads, names] = await Promise.all([store.find('leads', leadScope(actor)), ctx.names()]);
       return leads.map((l) => row(l, names));
+    }],
+    // Oldest first: that owner has waited longest. Before /leads/:id, which would match it too.
+    ['GET', '/leads/incoming', P.LEAD_ASSIGN, async ({ actor }) => {
+      const leads = await store.find('leads', { awaitingAccept: true, status: S.NEW, ...leadScope(actor) });
+      return leads.reverse().map((l) => ({ leadId: l.leadId, owner: l.contact.name, city: l.address.city, wallType: l.wallType, size: l.size, createdAt: l.createdAt }));
     }],
     ['GET', '/leads/:id', P.LEAD_READ, ({ actor, params }) => show(actor, params.id)],
     ['PUT', '/leads/:id', P.LEAD_EDIT, async ({ actor, params, body }) => {
@@ -157,6 +164,17 @@ export function leadRoutes(ctx) {
       if (!branch) refuse(400, 'Choose a branch');
       await change(actor, params.id, { set: { branchId: branch.branchId, assignedTo: '' } }, 'Moved to branch', branch.name);
       return show(actor, params.id);
+    }],
+    ['POST', '/leads/:id/accept', P.LEAD_ASSIGN, async ({ actor, params }) => {
+      const { leadId } = await get(actor, params.id);
+      // Only one person can accept, even when two press at the same moment.
+      const accepted = await store.update('leads', { leadId, awaitingAccept: true, status: S.NEW, ...leadScope(actor) }, { set: { awaitingAccept: false, accepted: { by: actor.name, at: ctx.now() } } });
+      if (!accepted) {
+        const now = await get(actor, leadId);
+        refuse(409, now.accepted ? `${now.accepted.by} has already accepted this lead` : 'This lead is not waiting to be accepted');
+      }
+      await ctx.log(actor, 'Accepted lead', leadId);
+      return show(actor, leadId);
     }],
     ['POST', '/leads/:id/status', P.LEAD_READ, async ({ actor, params, body }) => {
       const lead = await get(actor, params.id);
