@@ -1,6 +1,8 @@
 /** App settings from frontend/.env. vite.config.js has already checked the mode. */
 export const env = Object.freeze({
   isDemo: import.meta.env.VITE_DATA_MODE === 'demo',
+  /** Without it the apps show a sample map. */
+  googleMapsKey: import.meta.env.VITE_GOOGLE_MAPS_KEY || '',
   apiUrl: (import.meta.env.VITE_API_URL || '').replace(/\/$/, ''),
 });
 

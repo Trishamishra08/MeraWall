@@ -146,7 +146,7 @@ export const FONT_PLACES = Object.freeze({ website: 'Website', ownerApp: 'Owner 
 /** Drafts, hidden until the admin has read them and switched them on. They describe what the system does; a lawyer should check them. */
 export const DEFAULT_POLICIES = [
   { id: 'privacy', title: 'Privacy Policy', updated: '2026-12-29', published: false, text: `What we collect
-Your name, mobile and WhatsApp number and city. From wall owners also the address, photos, video and location of the wall. From advertisers also the company name and, if given, the GSTIN.
+Your name, mobile and WhatsApp number and city, and if you add them, your photo and your place on the map. From wall owners also the address, photos, video and location of the wall. From advertisers also the company name and, if given, the GSTIN.
 
 Why we use it
 To confirm your number, check and list walls, arrange bookings, record payments and contact you about them.

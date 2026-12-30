@@ -51,7 +51,7 @@ async function publicRoute(method, path, query, body) {
   throw new Refusal(404, 'Route not found');
 }
 
-const ownerView = ({ id, mobile, name, whatsapp, city, photo, createdAt }) => ({ id, mobile, name, whatsapp, city, photo: mediaUrl(photo) ?? '', createdAt });
+const ownerView = ({ id, mobile, name, whatsapp, city, location = null, photo, createdAt }) => ({ id, mobile, name, whatsapp, city, location, photo: mediaUrl(photo) ?? '', createdAt });
 
 /** What an owner may see: no staff remarks, visit report, branch or duplicate flag. */
 function wallView(w) {

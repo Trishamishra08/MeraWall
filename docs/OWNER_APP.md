@@ -56,7 +56,7 @@ All paths start with `/api/v1`. Everything except sign-in and content needs an o
 | --- | --- | --- |
 | POST | `/owner/auth/otp/request` | Send OTP |
 | POST | `/owner/auth/otp/verify` | Sign in |
-| GET, PUT | `/owner/profile` | Read or change profile |
+| GET, PUT | `/owner/profile` | Read or change profile. `location` is the place chosen on the map (`lat`, `lng`), or `null` when only the city was typed. The map (`packages/client/src/map/`) is a sample until `VITE_GOOGLE_MAPS_KEY` is set, then Google Maps; GPS is real in both |
 | PUT | `/owner/profile/photo` | Add, change or remove the profile picture |
 | DELETE | `/owner/profile` | Delete the account. Refused while a wall is booked or rent is due |
 | GET | `/owner/walls` | List my walls |

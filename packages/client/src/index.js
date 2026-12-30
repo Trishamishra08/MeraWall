@@ -13,6 +13,7 @@ export { loadFont } from './fonts.js';
 export { WallBanner } from './WallBanner.jsx';
 export { Logo } from './Logo.jsx';
 export { shrinkPhoto, toPhotoData } from './lib/photo.js';
+export { LocationSheet } from './map/LocationSheet.jsx';
 export { currentLocation } from './lib/location.js';
 export { BellLink } from './mobile/BellLink.jsx';
 export { NotificationPopup } from './mobile/NotificationPopup.jsx';

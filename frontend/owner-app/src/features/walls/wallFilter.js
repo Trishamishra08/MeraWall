@@ -24,4 +24,5 @@ export function matches(wall, { search, type, city }) {
   return (!type || wall.wallType === type) && (!city || wallCity === city) && search.toLowerCase().split(/\s+/).every((word) => text.includes(word));
 }
 
-export const citiesOf = (walls = []) => [...new Set(walls.map((w) => w.address.city))].sort();
+/** `walls` is null while they load. */
+export const citiesOf = (walls) => [...new Set((walls ?? []).map((w) => w.address.city))].sort();

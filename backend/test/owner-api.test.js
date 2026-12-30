@@ -81,6 +81,15 @@ test('OTP: wrong code refused, resend limited, five tries, used once', async () 
   assert.equal(late.status, 400);
 });
 
+test('an owner saves a place on the map', async () => {
+  const token = await signIn('9000000089');
+  const put = (over) => call('/owner/profile', { token, method: 'PUT', json: { name: 'Meena', whatsapp: '9000000089', city: 'Indore', ...over } });
+  assert.deepEqual((await put({ location: { lat: 22.7196, lng: 75.8577 } })).body.location, { lat: 22.7196, lng: 75.8577 });
+  assert.deepEqual((await put({})).body.location, { lat: 22.7196, lng: 75.8577 });
+  assert.equal((await put({ location: { lat: 95, lng: 75 } })).status, 400);
+  assert.equal((await put({ location: null })).body.location, null);
+});
+
 test('an owner adds, changes and removes a profile picture', async () => {
   const token = await signIn('9000000088');
   const put = (photo) => call('/owner/profile/photo', { token, method: 'PUT', json: { photo } });

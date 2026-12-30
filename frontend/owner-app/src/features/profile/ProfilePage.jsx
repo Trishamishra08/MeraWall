@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Camera, LogOut, Trash2 } from 'lucide-react';
+import { Camera, LogOut, MapPin, Trash2 } from 'lucide-react';
 import { fieldErrors, updateOwnerSchema } from '@merawall/shared';
-import { Button, Card, TextInput, buttonClass } from '@merawall/ui';
-import { PageHeader, api, mediaUrl, toPhotoData, useAction, useSession } from '@merawall/client';
+import { Button, Card, Field, TextInput, buttonClass } from '@merawall/ui';
+import { LocationSheet, PageHeader, api, mediaUrl, toPhotoData, useAction, useSession } from '@merawall/client';
 
 /** Saved as soon as it is chosen, apart from the form below. */
 function ProfilePhoto() {
@@ -35,7 +35,8 @@ function ProfilePhoto() {
 
 export function ProfilePage() {
   const { owner, refresh, signOut } = useSession();
-  const [form, setForm] = useState({ name: owner.name, whatsapp: owner.whatsapp, city: owner.city });
+  const [form, setForm] = useState({ name: owner.name, whatsapp: owner.whatsapp, city: owner.city, location: owner.location ?? null });
+  const [choosing, setChoosing] = useState(false);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -73,11 +74,20 @@ export function ProfilePage() {
           <TextInput label="Mobile number" prefix="+91" value={owner.mobile} disabled hint="This is your sign-in number" />
           <TextInput label="Full name" autoComplete="name" {...bind('name')} />
           <TextInput label="WhatsApp number" prefix="+91" type="tel" maxLength={10} {...bind('whatsapp')} />
-          <TextInput label="City" autoComplete="address-level2" {...bind('city')} />
+          <Field label="Location" error={errors.city}>
+            {(aria) => (
+              <button {...aria} type="button" aria-haspopup="dialog" onClick={() => setChoosing(true)} className="flex min-h-10 w-full items-center gap-2 rounded-xl border border-cream-line bg-white px-3 py-2 text-left text-[16px]">
+                <MapPin size={18} className="shrink-0 text-brand" aria-hidden="true" />
+                <span className={`min-w-0 flex-1 truncate ${form.city ? '' : 'text-[13px] text-ink-soft'}`}>{form.city || 'Choose your location'}</span>
+                <span className="shrink-0 text-xs font-semibold text-brand">{form.city ? 'Change' : 'Open map'}</span>
+              </button>
+            )}
+          </Field>
           <p role="status" className="text-xs font-medium empty:hidden">{message}</p>
           <Button type="submit" className="w-full" loading={busy}>Save</Button>
         </Card>
         <Button variant="outline" className="w-full" onClick={signOut}><LogOut size={18} aria-hidden="true" /> Sign out</Button>
+        {choosing && <LocationSheet city={form.city} location={form.location} onClose={() => setChoosing(false)} onDone={(place) => { setForm({ ...form, ...place }); setMessage('Press Save to keep the new location'); setChoosing(false); }} />}
       </div>
     </>
   );

@@ -102,6 +102,8 @@ export const updateOwnerSchema = z.object({
   name: text('Name', 80),
   whatsapp: mobileSchema,
   city: z.string().trim().max(60).default(''),
+  /** The place chosen on the map. null: only the city is known. Left out: unchanged. */
+  location: locationSchema.nullable().optional(),
 });
 
 /** Zod error -> { field: message } for forms. */

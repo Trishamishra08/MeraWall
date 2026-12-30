@@ -2,26 +2,24 @@ import { useState } from 'react';
 import { ChevronDown, MapPin } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { fieldErrors, updateOwnerSchema } from '@merawall/shared';
-import { Button, Sheet, TextInput } from '@merawall/ui';
-import { BellLink, Greeting, api, useSession, useText } from '@merawall/client';
+import { TextInput } from '@merawall/ui';
+import { BellLink, Greeting, LocationSheet, api, useSession, useText } from '@merawall/client';
 import { WallSearch } from '../walls/WallSearch.jsx';
 import { citiesOf, readFilter, toQuery } from '../walls/wallFilter.js';
 
 const NO_FILTER = readFilter(new URLSearchParams());
 
-/** Saves the owner's city, which also fills in the city of the next wall they register. */
+/** Saves the owner's place. The city also fills in the city of the next wall they register. */
 function CitySheet({ cities, onClose }) {
   const { user, refresh } = useSession();
-  const [form, setForm] = useState({ name: user.name ?? '', city: user.city ?? '' });
+  const [name, setName] = useState(user.name ?? '');
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
-  const bind = (key) => ({ value: form[key], error: errors[key], onChange: (e) => setForm({ ...form, [key]: e.target.value }) });
 
-  async function save(e) {
-    e.preventDefault();
-    const parsed = updateOwnerSchema.safeParse({ ...form, whatsapp: user.whatsapp || user.mobile });
+  async function save({ city, location }) {
+    const parsed = updateOwnerSchema.safeParse({ name, city, location, whatsapp: user.whatsapp || user.mobile });
     const found = parsed.success ? {} : fieldErrors(parsed.error);
-    if (!form.city.trim()) found.city = 'City is required';
+    if (!city) found.city = 'City is required';
     setErrors(found);
     if (Object.keys(found).length) return;
     setBusy(true);
@@ -36,23 +34,9 @@ function CitySheet({ cities, onClose }) {
   }
 
   return (
-    <Sheet title="Your location" onClose={onClose}>
-      <form noValidate onSubmit={save} className="space-y-4">
-        {!user.name && <TextInput label="Your name" autoComplete="name" {...bind('name')} />}
-        <TextInput label="City" autoComplete="address-level2" placeholder="Type your city" hint="We fill this in when you register a new wall" {...bind('city')} />
-        {cities.length > 0 && (
-          <div>
-            <p className="mb-1.5 text-xs font-medium">Cities of your walls</p>
-            <div className="flex flex-wrap gap-2">
-              {cities.map((city) => (
-                <button key={city} type="button" aria-pressed={form.city === city} onClick={() => setForm({ ...form, city })} className={`min-h-9 rounded-xl border px-4 text-xs font-medium ${form.city === city ? 'border-brand bg-brand text-white' : 'border-cream-line bg-white'}`}>{city}</button>
-              ))}
-            </div>
-          </div>
-        )}
-        <Button type="submit" className="w-full" loading={busy}>Save location</Button>
-      </form>
-    </Sheet>
+    <LocationSheet city={user.city} location={user.location} cities={cities} cityError={errors.city} button="Save location" busy={busy} onDone={save} onClose={onClose}>
+      {!user.name && <TextInput label="Your name" autoComplete="name" value={name} error={errors.name} onChange={(e) => setName(e.target.value)} />}
+    </LocationSheet>
   );
 }
 

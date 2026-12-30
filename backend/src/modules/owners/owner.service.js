@@ -3,7 +3,7 @@ import { storage } from '../../integrations/storage.js';
 import { Owner } from './owner.model.js';
 
 export const toOwnerView = (o) => ({
-  id: o.id, mobile: o.mobile, name: o.name, whatsapp: o.whatsapp, city: o.city, photo: o.photo ? storage.publicUrl(o.photo) : '', createdAt: o.createdAt,
+  id: o.id, mobile: o.mobile, name: o.name, whatsapp: o.whatsapp, city: o.city, location: o.location ?? null, photo: o.photo ? storage.publicUrl(o.photo) : '', createdAt: o.createdAt,
 });
 
 export const findOrCreateOwner = (mobile) =>
@@ -15,8 +15,8 @@ export async function getOwner(id) {
   return owner;
 }
 
-export async function updateOwner(id, { name, whatsapp, city }) {
-  const owner = await Owner.findByIdAndUpdate(id, { name, whatsapp, city }, { returnDocument: 'after' });
+export async function updateOwner(id, { name, whatsapp, city, location }) {
+  const owner = await Owner.findByIdAndUpdate(id, { name, whatsapp, city, location }, { returnDocument: 'after' });
   if (!owner) throw unauthorized();
   return owner;
 }
