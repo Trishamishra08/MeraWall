@@ -4,6 +4,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
 import { createPlatform } from '@merawall/platform';
+import { AUDIENCE } from '@merawall/shared';
 import { nextNumber } from '../../core/counter.js';
 import { badRequest } from '../../core/errors.js';
 import { checkPassword, hashPassword } from '../../core/passwords.js';
@@ -15,6 +16,7 @@ import { sniff } from '../media/media.service.js';
 import { Notification } from '../notifications/notification.model.js';
 import { Owner } from '../owners/owner.model.js';
 import { Payment } from '../payments/payment.model.js';
+import { push } from '../push/push.service.js';
 import { Activity, Advertiser, Alert, Booking, Branch, Content, Invoice, Staff } from './models.js';
 
 const MODELS = {
@@ -35,6 +37,12 @@ function fromDb(doc) {
   return { id: _id, ...(owner && { ownerId: owner }), ...rest };
 }
 
+/** Everything that is shown under the bell is also sent to the person's devices. */
+function announce(name, doc) {
+  if (name === 'alerts') push(...doc.to.split(':'), doc); // 'staff:ST-1' or 'advertiser:AD-1'
+  if (name === 'notifications') push(AUDIENCE.OWNER, doc.ownerId, doc);
+}
+
 const store = {
   async find(name, filter, { limit = 0 } = {}) {
     return (await MODELS[name].find(toDb(filter)).sort({ createdAt: -1, _id: -1 }).limit(limit).lean()).map(fromDb);
@@ -50,7 +58,11 @@ const store = {
     { $match: toDb(filter) }, { $group: { _id: `$${field}`, count: { $sum: 1 } } }, { $sort: { count: -1, _id: 1 } }, { $project: { _id: 0, value: '$_id', count: 1 } },
   ]),
   one: async (name, filter) => fromDb(await MODELS[name].findOne(toDb(filter)).lean()),
-  insert: async (name, doc) => fromDb((await MODELS[name].create(toDb(doc))).toObject()),
+  async insert(name, doc) {
+    const saved = fromDb((await MODELS[name].create(toDb(doc))).toObject());
+    announce(name, saved);
+    return saved;
+  },
   /** Atomic: only a record that still matches the filter is changed. */
   update: async (name, filter, { set, push }) =>
     fromDb(await MODELS[name].findOneAndUpdate(toDb(filter), { ...(set && { $set: set }), ...(push && { $push: push }) }, { returnDocument: 'after', runValidators: true }).lean()),

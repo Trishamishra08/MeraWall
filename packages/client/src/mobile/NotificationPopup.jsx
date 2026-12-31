@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Bell, X } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
+import { notificationLink } from '@merawall/shared';
 import { api, areaKey } from '../lib/api.js';
-import { notificationLink } from './notification.js';
 
 const CHECK_MS = 30_000;
 const SHOW_MS = 5_000;

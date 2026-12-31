@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
-import { loginSchema, requestOtpSchema, verifyOtpSchema } from '@merawall/shared';
+import { loginSchema, pushTokenSchema, requestOtpSchema, verifyOtpSchema } from '@merawall/shared';
 import { parse } from '../../core/http.js';
 import { endSession, endSessions, listSessions, requireAudience, startSession } from '../../core/tokens.js';
+import { savePushToken } from '../push/push.service.js';
 import { checkOtp, limitLogin, requestOtp } from './auth.service.js';
 
 const limiter = (limit) => rateLimit({
@@ -26,24 +27,29 @@ export function otpRoutes({ audience, signIn }) {
     const { id, user } = await signIn(mobile);
     res.json({ token: await startSession(id, audience, req.get('user-agent')), user });
   });
-  return router.use(sessionRoutes(audience));
+  return router.use(sessionRoutes(audience, audience));
 }
 
-/** Email and password sign-in for staff. `signIn(email, password)` returns { id, user } or refuses. */
-export function passwordRoutes({ audience, signIn }) {
+/** Email and password sign-in for the staff of one panel. `signIn(email, password)` returns { id, user } or refuses. */
+export function passwordRoutes({ audience, panel, signIn }) {
   const router = Router();
   router.post('/login', limiter(40), async (req, res) => {
     const { email, password } = parse(loginSchema, req.body);
     const { id, user } = await limitLogin(email, () => signIn(email, password));
     res.json({ token: await startSession(id, audience, req.get('user-agent')), user });
   });
-  return router.use(sessionRoutes(audience));
+  return router.use(sessionRoutes(audience, panel));
 }
 
-function sessionRoutes(audience) {
+function sessionRoutes(audience, area) {
   const router = Router();
   router.get('/sessions', requireAudience(audience), async (req, res) => {
     res.json(await listSessions(audience, req.userId, req.sessionId));
+  });
+  router.put('/push-token', requireAudience(audience), async (req, res) => {
+    const input = parse(pushTokenSchema, req.body);
+    await savePushToken({ audience, area, subject: req.userId, session: req.sessionId, expiresAt: req.sessionEndsAt, device: (req.get('user-agent') ?? '').slice(0, 200) }, input);
+    res.status(204).end();
   });
   router.post('/logout', requireAudience(audience), async (req, res) => {
     await endSession(req.sessionId);

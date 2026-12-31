@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import { env } from '../config/env.js';
 import { unauthorized } from './errors.js';
+import { removePushTokens } from './push-tokens.js';
 
 const ISSUER = 'merawall';
 const LIFETIME_S = 30 * 24 * 60 * 60;
@@ -31,9 +32,16 @@ export async function startSession(subject, audience, device = '') {
   return jwt.sign({}, env.jwtSecret, { subject: String(subject), audience, issuer: ISSUER, jwtid: id, expiresIn: LIFETIME_S, algorithm: 'HS256' });
 }
 
-export const endSession = (sessionId) => Session.deleteOne({ _id: sessionId });
+/** Notifications stop with the sign-in. */
+export const endSession = (sessionId) => Promise.all([Session.deleteOne({ _id: sessionId }), removePushTokens({ session: sessionId })]);
 /** Every device of one person, perhaps except the one in use. */
-export const endSessions = (audience, subject, exceptId) => Session.deleteMany({ audience, subject: String(subject), ...(exceptId && { _id: { $ne: exceptId } }) });
+export function endSessions(audience, subject, exceptId) {
+  const person = { audience, subject: String(subject) };
+  return Promise.all([
+    Session.deleteMany({ ...person, ...(exceptId && { _id: { $ne: exceptId } }) }),
+    removePushTokens({ ...person, ...(exceptId && { session: { $ne: exceptId } }) }),
+  ]);
+}
 
 /** Where one person is signed in, latest first. */
 export async function listSessions(audience, subject, currentId) {
@@ -58,5 +66,6 @@ export const requireAudience = (audience) => async (req, _res, next) => {
   if (Date.now() - session.lastUsedAt.getTime() > SEEN_EVERY_MS) await Session.updateOne({ _id: session._id }, { lastUsedAt: new Date() });
   req.userId = sub;
   req.sessionId = session._id;
+  req.sessionEndsAt = session.expiresAt;
   next();
 };

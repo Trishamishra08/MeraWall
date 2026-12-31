@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { LogOut, Menu, X } from 'lucide-react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { PERMISSION as P, ROLE_POLICY, STAFF_ROLE_LABEL, can } from '@merawall/shared';
-import { BellLink, Logo, NotificationPopup, useSession } from '@merawall/client';
+import { BellLink, Logo, NotificationPopup, PushPrompt, useSession } from '@merawall/client';
 import { LeadRing } from './LeadRing.jsx';
 import { navFor } from './nav.js';
 
@@ -59,6 +59,7 @@ export function Shell({ title }) {
       <dialog ref={menu} aria-label="Menu" onClick={(e) => e.target === menu.current && menu.current.close()} className="m-0 h-dvh max-h-none w-[264px] bg-side p-0 backdrop:bg-black/50">
         <div className="flex h-full flex-col"><div className="flex items-center justify-between">{brand}<button type="button" aria-label="Close menu" onClick={() => menu.current.close()} className="mr-2 flex size-9 items-center justify-center text-white"><X size={20} /></button></div><Nav groups={groups} /><Person /></div>
       </dialog>
+      <PushPrompt className="mx-auto max-w-[1280px] px-3 pt-3 md:px-6" />
       <main><Outlet /></main>
       <NotificationPopup className="ml-auto max-w-[420px]" />
       {/* The same people who get the "New wall lead" alert. */}

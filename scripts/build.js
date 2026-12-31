@@ -18,5 +18,6 @@ if (process.argv.includes('--together')) {
   const site = path.join(root, 'dist');
   fs.rmSync(site, { recursive: true, force: true });
   for (const { name, base } of APPS) fs.cpSync(path.join(root, 'frontend', name, 'dist'), path.join(site, base), { recursive: true });
+  fs.copyFileSync(path.join(root, 'packages/client/push-sw.js'), path.join(site, 'push-sw.js'));
   console.log('Collected all of them in dist');
 }

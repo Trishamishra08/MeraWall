@@ -24,6 +24,7 @@
     "sessions": "npm run sessions -w backend",
     "backup": "npm run backup -w backend",
     "media:upload": "npm run media:upload -w backend",
+    "firebase:key": "npm run firebase:key -w backend --",
     "super-admin": "npm run super-admin -w backend --",
     "lead:status": "npm run lead:status -w backend --",
     "test": "node --test \"packages/shared/test/*.test.js\" \"backend/test/*.test.js\""

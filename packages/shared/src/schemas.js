@@ -18,6 +18,8 @@ export const loginSchema = z.object({ email: emailSchema, password: z.string({ e
 export const otpSchema = z.string().regex(/^\d{6}$/, 'Enter the 6-digit OTP');
 
 export const requestOtpSchema = z.object({ mobile: mobileSchema });
+/** `web` = a browser, `app` = the Android or iPhone app. */
+export const pushTokenSchema = z.object({ platform: z.enum(['web', 'app']), token: z.string().trim().min(20).max(4096) });
 export const verifyOtpSchema = z.object({ mobile: mobileSchema, otp: otpSchema });
 
 /** Names of people and places: letters of any language, no digits or symbols such as @ and #. */

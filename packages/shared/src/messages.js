@@ -17,3 +17,10 @@ export function leadMessage(lead) {
   const [title, body] = MESSAGES[lead.status];
   return { type: lead.status, title, body: body(lead), leadId: lead.leadId };
 }
+
+/** Where a notification leads inside its app. Staff and advertiser alerts carry their own link. */
+export function notificationLink(n) {
+  if (n.link) return n.link;
+  if (n.paymentId) return `/earnings/${n.paymentId}`;
+  return n.leadId ? `/walls/${n.leadId}` : '/notifications';
+}

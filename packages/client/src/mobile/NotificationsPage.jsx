@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { Bell } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { notificationLink } from '@merawall/shared';
 import { Card, EmptyState, ErrorState, Spinner } from '@merawall/ui';
 import { api } from '../lib/api.js';
 import { formatDate } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
+import { PushCard } from '../push/Push.jsx';
 import { PageHeader } from './PageHeader.jsx';
-import { notificationLink } from './notification.js';
 
 export function NotificationsPage({ empty }) {
   const { data, error, loading, reload } = useApi('~/notifications');
@@ -20,6 +21,7 @@ export function NotificationsPage({ empty }) {
   return (
     <>
       <PageHeader title="Notifications" />
+      <PushCard className="px-4 pt-3" />
       {loading && <Spinner />}
       {error && <ErrorState message={error.message} onRetry={reload} />}
       {data?.items.length === 0 && <EmptyState icon={Bell} title="Nothing here yet" text={empty} />}

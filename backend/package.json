@@ -12,6 +12,7 @@
     "backup": "node scripts/backup.js",
     "media:upload": "node scripts/upload-media.js",
     "lead:status": "node scripts/lead-status.js",
+    "firebase:key": "node scripts/firebase-key.js",
     "super-admin": "node scripts/super-admin.js"
   },
   "dependencies": {
@@ -20,6 +21,7 @@
     "cors": "^2.8.6",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
+    "firebase-admin": "^14.7.0",
     "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.6",

@@ -1,10 +1,11 @@
-import { leadMessage } from '@merawall/shared';
+import { AUDIENCE, leadMessage } from '@merawall/shared';
+import { push } from '../push/push.service.js';
 import { Notification } from './notification.model.js';
 
-/** In-app today. SMS, WhatsApp and push fan out from here so callers stay unchanged. */
 export async function notifyLeadStatus(lead) {
   try {
-    await Notification.create({ owner: lead.owner, ...leadMessage(lead) });
+    const saved = await Notification.create({ owner: lead.owner, ...leadMessage(lead) });
+    push(AUDIENCE.OWNER, lead.owner, saved);
   } catch (err) {
     // The lead is already saved; a failed notification must not undo or fail it.
     console.error('Notification failed', lead.leadId, err);

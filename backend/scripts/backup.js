@@ -12,8 +12,8 @@ import { env } from '../src/config/env.js';
 import { dbLabel, dbOptions } from '../src/config/db.js';
 
 const { EJSON } = mongoose.mongo.BSON;
-/** Sign-ins and codes are short-lived: after a restore everyone signs in again. */
-const SKIP = ['sessions', 'signin_otps', 'signin_otp_counts'];
+/** Sign-ins, their push tokens and codes are short-lived: after a restore everyone signs in again. */
+const SKIP = ['sessions', 'signin_otps', 'signin_otp_counts', 'push_tokens_web', 'push_tokens_app'];
 const [action = 'save', folder] = process.argv.slice(2);
 
 // Not connectDb: that creates the collections, and restore needs to see whether the database is empty.

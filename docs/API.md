@@ -51,6 +51,7 @@ Inside a module: `*.routes.js` receives the request, `*.service.js` holds the ru
 | POST | `/<area>/auth/otp/verify` | `{ mobile, otp }`: answers `{ token, user }`. Owner and advertiser only |
 | POST | `/<area>/auth/login` | `{ email, password }`: answers `{ token, user }`. The four staff areas only |
 | GET | `/<area>/auth/sessions` | Where I am signed in |
+| PUT | `/<area>/auth/push-token` | `{ platform, token }`: send notifications to this device. `web` for a browser, `app` for the Android or iPhone app |
 | POST | `/<area>/auth/logout` | Ends this sign-in |
 | POST | `/<area>/auth/logout-all` | Ends every sign-in of this person |
 
@@ -63,6 +64,19 @@ Inside a module: `*.routes.js` receives the request, `*.service.js` holds the ru
 The token itself is never stored, so a stolen copy of the database cannot be used to sign in.
 
 See it: `npm run sessions` lists all sign-ins. `node backend/scripts/sessions.js TOKEN` checks one token.
+
+## Notifications to devices
+
+Everything shown under the bell is also sent through Firebase to the person's devices.
+
+| Collection | Holds |
+| --- | --- |
+| `push_tokens_web` | Tokens of browsers: the panels, and both apps opened in a browser |
+| `push_tokens_app` | Tokens of the Android and iPhone apps |
+
+A record says which person, area, sign-in and device it belongs to. It is deleted on sign-out, when the person is switched off, when the sign-in ends after 30 days, and when Firebase says the device is gone.
+
+A phone app gets its token from the Firebase SDK and sends it with `platform: "app"` after every sign-in and whenever Firebase changes it. The message has a `link` and an `area` that say which screen to open.
 
 ## Public website
 

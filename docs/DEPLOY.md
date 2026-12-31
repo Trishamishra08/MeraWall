@@ -13,6 +13,7 @@ The website, both apps and the four staff panels are on Vercel (`vercel.json`), 
 | `MONGODB_URI` | The same as in `backend/.env` |
 | `CLOUDINARY_URL` | The same as in `backend/.env` |
 | `CORS_ORIGINS` | The Vercel address, for example `https://merawall.vercel.app`. Several: put commas between them |
+| `FIREBASE_SERVICE_ACCOUNT` | The whole content of the service account file from Firebase. Secret. Empty = no notifications to devices |
 | `OTP_TEST_NUMBERS` | Made-up mobile numbers for testing, for example `9876543210,9000000201` |
 
 4. Apply, and wait until it says Live. Open `https://<name>.onrender.com/api/v1/health`: it must show `{"ok":true}`.
@@ -27,8 +28,14 @@ Project > Settings > Environment Variables, for Production:
 | --- | --- |
 | `VITE_DATA_MODE` | `api` |
 | `VITE_API_URL` | The Render address, without `/` at the end |
+| `VITE_FIREBASE_CONFIG` | The values of `firebaseConfig` as JSON, on one line. Not secret |
+| `VITE_FIREBASE_VAPID_KEY` | The Web Push certificate key. Not secret |
 
 Then Deployments > Redeploy. These values are built into the pages, so every change needs a new deployment. Without them Vercel shows the demo, which keeps its data in the browser.
+
+## Notifications (Firebase)
+
+`packages/client/push-sw.js` shows them and must be served at `/push-sw.js`, next to the folders of the apps. `npm run build -- --together` puts it there. To change the secret key locally: `npm run firebase:key -- PATH_OF_THE_FILE`.
 
 ## Good to know
 

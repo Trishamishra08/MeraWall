@@ -33,6 +33,9 @@ function toBackend(req, res) {
 }
 app.use(['/api', '/media'], toBackend);
 
+// Shows notifications for all of them, so it is not inside one client.
+app.get('/push-sw.js', (_req, res) => res.sendFile(path.join(root, 'packages/client/push-sw.js')));
+
 const started = new Map();
 function start({ name }) {
   if (!started.has(name)) {

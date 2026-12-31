@@ -14,7 +14,7 @@ const forward = (call) => async (req, res) => {
 export function staffApi(panel) {
   const router = Router();
   router.use('/auth', express.json({ limit: '10kb' }), passwordRoutes({
-    audience: AUDIENCE.STAFF, signIn: (email, password) => platform.signInStaff(email, password, panel),
+    audience: AUDIENCE.STAFF, panel, signIn: (email, password) => platform.signInStaff(email, password, panel),
   }));
   router.use(requireAudience(AUDIENCE.STAFF), express.json({ limit: '16mb' }), forward((id, request) => platform.staff(id, panel, request)));
   return router;

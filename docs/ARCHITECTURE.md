@@ -202,7 +202,8 @@ This table is defined in `packages/shared/src/roles.js` and checked by the backe
 | CMS: banners, texts, pictures, fonts, policies, FAQs, blogs, testimonials, cities | Admin Panels, Website and Apps |
 | Reports, Excel and CSV export | Admin Panels |
 | WhatsApp | Chat links everywhere. Automatic messages need a provider |
-| SMS, email, push | Need a provider; alerts appear inside the apps and panels today |
+| SMS, email | Need a provider |
+| Notifications to devices | Built with Firebase for browsers. The backend is ready for the phone apps too |
 | Backups, SSL, hosting, cloud storage | Deployment |
 
 ## 10. Before launch
